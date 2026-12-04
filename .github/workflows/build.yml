@@ -33,13 +33,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install mkosi for lint
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pipx
+          pipx ensurepath
+          export PATH="$HOME/.local/bin:$PATH"
+          pipx install mkosi
+
       - name: Check mkosi config
         run: |
-          if command -v mkosi &> /dev/null; then
-            mkosi --dry-run -f mkosi.default
-          else
-            echo "mkosi not available, skipping config check"
-          fi
+          mkosi --dry-run -f mkosi.default
 
       - name: Check PKGBUILD syntax
         run: |
@@ -62,9 +66,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Arch dependencies
+      - name: Install build dependencies
         run: |
-          sudo pacman -Sy --noconfirm base-devel git mkosi podman
+          sudo apt-get update
+          sudo apt-get install -y base-devel git pipx podman
+          pipx ensurepath
+          export PATH="$HOME/.local/bin:$PATH"
+          pipx install mkosi
 
       - name: Build packages
         run: |
@@ -96,7 +104,12 @@ jobs:
 
       - name: Install mkosi and dependencies
         run: |
-          sudo pacman -Sy --noconfirm mkosi podman
+          sudo apt-get update
+          sudo apt-get install -y pipx podman
+          pipx ensurepath
+          export PATH="$HOME/.local/bin:$PATH"
+          pipx install mkosi
+          mkosi --version
 
       - name: Build ISO with mkosi
         run: |
