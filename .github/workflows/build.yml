@@ -29,12 +29,18 @@ jobs:
   lint:
     name: Lint Configs
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/systemd/mkosi:latest
-      options: --user root --privileged
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Install mkosi from git
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pipx
+          pipx ensurepath
+          export PATH="$HOME/.local/bin:$PATH"
+          pipx install git+https://github.com/systemd/mkosi.git
+          mkosi --version
 
       - name: Check mkosi config
         run: |
@@ -57,17 +63,18 @@ jobs:
     name: Build Packages
     runs-on: ubuntu-latest
     if: github.event.inputs.build_type == 'packages' || github.event.inputs.build_type == 'all' || github.event_name != 'workflow_dispatch'
-    container:
-      image: ghcr.io/systemd/mkosi:latest
-      options: --user root --privileged
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install build dependencies
         run: |
-          apt-get update
-          apt-get install -y base-devel git podman
+          sudo apt-get update
+          sudo apt-get install -y build-essential git pipx podman
+          pipx ensurepath
+          export PATH="$HOME/.local/bin:$PATH"
+          pipx install git+https://github.com/systemd/mkosi.git
+          mkosi --version
 
       - name: Build packages
         run: |
@@ -93,15 +100,22 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.inputs.build_type == 'iso' || github.event.inputs.build_type == 'all' || github.event_name != 'workflow_dispatch'
     timeout-minutes: 120
-    container:
-      image: ghcr.io/systemd/mkosi:latest
-      options: --user root --privileged
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build ISO with mkosi (in podman container)
+      - name: Install mkosi and dependencies
         run: |
+          sudo apt-get update
+          sudo apt-get install -y pipx podman
+          pipx ensurepath
+          export PATH="$HOME/.local/bin:$PATH"
+          pipx install git+https://github.com/systemd/mkosi.git
+          mkosi --version
+
+      - name: Build ISO with mkosi
+        run: |
+          # Build in podman (rootless)
           mkosi --force --with-network --with-build-script=mkosi.build --tool=podman
 
       - name: Compress ISO
