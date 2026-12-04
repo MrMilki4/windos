@@ -33,13 +33,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install mkosi for lint
+      - name: Install mkosi
         run: |
           sudo apt-get update
-          sudo apt-get install -y pipx
-          pipx ensurepath
-          export PATH="$HOME/.local/bin:$PATH"
-          pipx install mkosi
+          sudo apt-get install -y curl
+          # Download latest mkosi binary from GitHub releases
+          MKOSI_VERSION=$(curl -s https://api.github.com/repos/systemd/mkosi/releases/latest | grep '"tag_name"' | cut -d'"' -f4)
+          echo "Installing mkosi ${MKOSI_VERSION}"
+          curl -L "https://github.com/systemd/mkosi/releases/download/${MKOSI_VERSION}/mkosi" -o /tmp/mkosi
+          chmod +x /tmp/mkosi
+          sudo mv /tmp/mkosi /usr/local/bin/mkosi
+          mkosi --version
 
       - name: Check mkosi config
         run: |
@@ -69,10 +73,14 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y base-devel git pipx podman
-          pipx ensurepath
-          export PATH="$HOME/.local/bin:$PATH"
-          pipx install mkosi
+          sudo apt-get install -y base-devel git curl podman
+          # Install mkosi binary
+          MKOSI_VERSION=$(curl -s https://api.github.com/repos/systemd/mkosi/releases/latest | grep '"tag_name"' | cut -d'"' -f4)
+          echo "Installing mkosi ${MKOSI_VERSION}"
+          curl -L "https://github.com/systemd/mkosi/releases/download/${MKOSI_VERSION}/mkosi" -o /tmp/mkosi
+          chmod +x /tmp/mkosi
+          sudo mv /tmp/mkosi /usr/local/bin/mkosi
+          mkosi --version
 
       - name: Build packages
         run: |
@@ -105,10 +113,13 @@ jobs:
       - name: Install mkosi and dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y pipx podman
-          pipx ensurepath
-          export PATH="$HOME/.local/bin:$PATH"
-          pipx install mkosi
+          sudo apt-get install -y curl podman
+          # Install mkosi binary
+          MKOSI_VERSION=$(curl -s https://api.github.com/repos/systemd/mkosi/releases/latest | grep '"tag_name"' | cut -d'"' -f4)
+          echo "Installing mkosi ${MKOSI_VERSION}"
+          curl -L "https://github.com/systemd/mkosi/releases/download/${MKOSI_VERSION}/mkosi" -o /tmp/mkosi
+          chmod +x /tmp/mkosi
+          sudo mv /tmp/mkosi /usr/local/bin/mkosi
           mkosi --version
 
       - name: Build ISO with mkosi
