@@ -44,7 +44,7 @@ jobs:
 
       - name: Check mkosi config
         run: |
-          mkosi cat-config -f mkosi.default
+          mkosi -f mkosi.default cat-config
 
       - name: Check PKGBUILD syntax
         run: |
@@ -116,7 +116,7 @@ jobs:
       - name: Build ISO with mkosi
         run: |
           # Build in podman (rootless)
-          mkosi build --force --with-network=yes --with-build-script=mkosi.build --tool=podman
+          mkosi --force --with-network=yes --with-build-script=mkosi.build --tool=podman build
 
       - name: Compress ISO
         run: |
