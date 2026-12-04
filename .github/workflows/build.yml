@@ -79,6 +79,7 @@ jobs:
       - name: Build packages
         run: |
           cd packages
+          chmod +x build-packages.sh
           ./build-packages.sh
 
       - name: Upload packages
@@ -100,16 +101,20 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.inputs.build_type == 'iso' || github.event.inputs.build_type == 'all' || github.event_name != 'workflow_dispatch'
     timeout-minutes: 120
+    # Use privileged container to allow user namespaces for mkosi
+    container:
+      image: ubuntu:24.04
+      options: --privileged
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install mkosi and dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y pipx podman
+          apt-get update
+          apt-get install -y pipx podman
           pipx ensurepath
-          export PATH="$HOME/.local/bin:$PATH"
+          export PATH="/root/.local/bin:$PATH"
           pipx install git+https://github.com/systemd/mkosi.git
           mkosi --version
 
