@@ -29,21 +29,12 @@ jobs:
   lint:
     name: Lint Configs
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/systemd/mkosi:latest
+      options: --user root --privileged
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Install mkosi
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y curl
-          # Download latest mkosi binary from GitHub releases
-          MKOSI_VERSION=$(curl -s https://api.github.com/repos/systemd/mkosi/releases/latest | grep '"tag_name"' | cut -d'"' -f4)
-          echo "Installing mkosi ${MKOSI_VERSION}"
-          curl -L "https://github.com/systemd/mkosi/releases/download/${MKOSI_VERSION}/mkosi" -o /tmp/mkosi
-          chmod +x /tmp/mkosi
-          sudo mv /tmp/mkosi /usr/local/bin/mkosi
-          mkosi --version
 
       - name: Check mkosi config
         run: |
@@ -66,21 +57,17 @@ jobs:
     name: Build Packages
     runs-on: ubuntu-latest
     if: github.event.inputs.build_type == 'packages' || github.event.inputs.build_type == 'all' || github.event_name != 'workflow_dispatch'
+    container:
+      image: ghcr.io/systemd/mkosi:latest
+      options: --user root --privileged
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y base-devel git curl podman
-          # Install mkosi binary
-          MKOSI_VERSION=$(curl -s https://api.github.com/repos/systemd/mkosi/releases/latest | grep '"tag_name"' | cut -d'"' -f4)
-          echo "Installing mkosi ${MKOSI_VERSION}"
-          curl -L "https://github.com/systemd/mkosi/releases/download/${MKOSI_VERSION}/mkosi" -o /tmp/mkosi
-          chmod +x /tmp/mkosi
-          sudo mv /tmp/mkosi /usr/local/bin/mkosi
-          mkosi --version
+          apt-get update
+          apt-get install -y base-devel git podman
 
       - name: Build packages
         run: |
@@ -106,25 +93,15 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event.inputs.build_type == 'iso' || github.event.inputs.build_type == 'all' || github.event_name != 'workflow_dispatch'
     timeout-minutes: 120
+    container:
+      image: ghcr.io/systemd/mkosi:latest
+      options: --user root --privileged
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install mkosi and dependencies
+      - name: Build ISO with mkosi (in podman container)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y curl podman
-          # Install mkosi binary
-          MKOSI_VERSION=$(curl -s https://api.github.com/repos/systemd/mkosi/releases/latest | grep '"tag_name"' | cut -d'"' -f4)
-          echo "Installing mkosi ${MKOSI_VERSION}"
-          curl -L "https://github.com/systemd/mkosi/releases/download/${MKOSI_VERSION}/mkosi" -o /tmp/mkosi
-          chmod +x /tmp/mkosi
-          sudo mv /tmp/mkosi /usr/local/bin/mkosi
-          mkosi --version
-
-      - name: Build ISO with mkosi
-        run: |
-          # Build in podman (rootless)
           mkosi --force --with-network --with-build-script=mkosi.build --tool=podman
 
       - name: Compress ISO
