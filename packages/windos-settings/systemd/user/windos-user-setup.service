@@ -1,0 +1,13 @@
+[Unit]
+Description=WindOS User Session Setup
+After=graphical-session.target
+Wants=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/windos/windos-user-setup.sh
+RemainAfterExit=yes
+Environment=DISPLAY=:0
+
+[Install]
+WantedBy=default.target

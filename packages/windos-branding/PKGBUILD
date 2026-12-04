@@ -1,0 +1,104 @@
+# Maintainer: WindOS Team <team@windos.example.com>
+pkgname=windos-branding
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="WindOS branding: GRUB theme, Plymouth theme, LightDM greeter, Cinnamon theme, wallpapers, logos"
+arch=('any')
+url="https://github.com/windos/windos"
+license=('GPL3' 'CC-BY-SA-4.0')
+depends=('grub' 'plymouth' 'lightdm' 'lightdm-gtk-greeter' 'cinnamon' 'adwaita-icon-theme' 'papirus-icon-theme')
+makedepends=('imagemagick' 'rsvg-convert' 'inkscape')
+optdepends=('windos-installer: Calamares branding modules')
+install=windos-branding.install
+source=(
+    "grub-theme/*"
+    "plymouth-theme/*"
+    "lightdm/*"
+    "cinnamon/*"
+    "wallpapers/*"
+    "icons/*"
+)
+sha256sums=('SKIP')
+
+package() {
+    # GRUB тема
+    install -dm755 "$pkgdir/usr/share/grub/themes/windos"
+    cp -r "$srcdir/grub-theme/"* "$pkgdir/usr/share/grub/themes/windos/"
+
+    # Plymouth тема
+    install -dm755 "$pkgdir/usr/share/plymouth/themes/windos"
+    cp -r "$srcdir/plymouth-theme/"* "$pkgdir/usr/share/plymouth/themes/windos/"
+
+    # LightDM greeter конфиг и фон
+    install -dm755 "$pkgdir/etc/lightdm"
+    install -dm755 "$pkgdir/usr/share/backgrounds/windos"
+    cp "$srcdir/lightdm/lightdm.conf" "$pkgdir/etc/lightdm/"
+    cp "$srcdir/lightdm/lightdm-gtk-greeter.conf" "$pkgdir/etc/lightdm/"
+    cp "$srcdir/wallpapers/windos-login.jpg" "$pkgdir/usr/share/backgrounds/windos/"
+
+    # Cinnamon тема (GTK + иконки настройки через dconf)
+    install -dm755 "$pkgdir/usr/share/themes/WindOS-Dark"
+    cp -r "$srcdir/cinnamon/gtk-3.0" "$pkgdir/usr/share/themes/WindOS-Dark/"
+    cp -r "$srcdir/cinnamon/cinnamon" "$pkgdir/usr/share/themes/WindOS-Dark/"
+
+    # Обои
+    install -dm755 "$pkgdir/usr/share/backgrounds/windos"
+    cp "$srcdir/wallpapers/"* "$pkgdir/usr/share/backgrounds/windos/"
+
+    # Иконки (логотип WindOS)
+    install -dm755 "$pkgdir/usr/share/icons/windos"
+    cp "$srcdir/icons/"* "$pkgdir/usr/share/icons/windos/"
+
+    # os-release брендинг
+    install -dm755 "$pkgdir/etc"
+    cat > "$pkgdir/etc/os-release" << 'EOF'
+NAME="WindOS"
+PRETTY_NAME="WindOS 1.0 (Breeze)"
+ID=windos
+ID_LIKE=arch
+VERSION="1.0"
+VERSION_ID="1.0"
+VERSION_CODENAME="Breeze"
+BUILD_ID=$(date +%Y%m%d)
+HOME_URL="https://windos.example.com"
+SUPPORT_URL="https://github.com/windos/windos/issues"
+BUG_REPORT_URL="https://github.com/windos/windos/issues"
+PRIVACY_POLICY_URL="https://windos.example.com/privacy"
+LOGO=windos
+ANSI_COLOR="38;2;137;180;250"
+EOF
+
+    # /etc/issue
+    echo "WindOS 1.0 (Breeze) \n \l" > "$pkgdir/etc/issue"
+}
+
+# Автоматическая генерация .install файла
+cat > windos-branding.install << 'INSTALL_EOF'
+post_install() {
+    # Установка Plymouth темы по умолчанию
+    plymouth-set-default-theme -R windos 2>/dev/null || true
+
+    # Обновление кэшей
+    update-desktop-database -q /usr/share/applications 2>/dev/null || true
+    update-mime-database -q /usr/share/mime 2>/dev/null || true
+    gtk-update-icon-cache -q -f /usr/share/icons/hicolor 2>/dev/null || true
+    gtk-update-icon-cache -q -f /usr/share/icons/Papirus-Dark 2>/dev/null || true
+    gtk-update-icon-cache -q -f /usr/share/icons/windos 2>/dev/null || true
+
+    # Перегенерация GRUB (если установлен)
+    if [ -f /boot/grub/grub.cfg ]; then
+        grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+    fi
+}
+
+post_upgrade() {
+    post_install
+}
+
+post_remove() {
+    # При удалении восстанавливаем дефолтную Plymouth тему
+    if [ -f /usr/share/plymouth/themes/breeze/breeze.plymouth ]; then
+        plymouth-set-default-theme -R breeze 2>/dev/null || true
+    fi
+}
+INSTALL_EOF

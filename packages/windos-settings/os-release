@@ -1,0 +1,14 @@
+NAME="WindOS"
+PRETTY_NAME="WindOS 1.0 (Breeze)"
+ID=windos
+ID_LIKE=arch
+VERSION="1.0"
+VERSION_ID="1.0"
+VERSION_CODENAME="Breeze"
+BUILD_ID=$(date +%Y%m%d)
+HOME_URL="https://windos.example.com"
+SUPPORT_URL="https://github.com/windos/windos/issues"
+BUG_REPORT_URL="https://github.com/windos/windos/issues"
+PRIVACY_POLICY_URL="https://windos.example.com/privacy"
+LOGO=windos
+ANSI_COLOR="38;2;137;180;250"

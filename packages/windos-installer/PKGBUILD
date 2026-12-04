@@ -1,0 +1,55 @@
+# Maintainer: WindOS Team <team@windos.example.com>
+pkgname=windos-installer
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="WindOS Calamares installer modules and branding"
+arch=('any')
+url="https://github.com/windos/windos"
+license=('GPL3')
+depends=('calamares' 'calamares-utils' 'windos-branding')
+makedepends=('cmake' 'extra-cmake-modules' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'kpmcore' 'yaml-cpp' 'python' 'python-pyqt6')
+optdepends=('windos-settings: default system settings')
+install=windos-installer.install
+source=(
+    "calamares-branding/*"
+    "calamares-modules/*"
+    "modules/*"
+)
+sha256sums=('SKIP')
+
+build() {
+    # Compile Calamares modules if any C++ modules
+    # For now all modules are Python/YAML
+    true
+}
+
+package() {
+    # Calamares branding
+    install -dm755 "$pkgdir/usr/share/calamares/branding/windos"
+    cp -r "$srcdir/calamares-branding/"* "$pkgdir/usr/share/calamares/branding/windos/"
+
+    # Calamares global settings
+    install -dm755 "$pkgdir/etc/calamares"
+    cp "$srcdir/calamares-branding/settings.conf" "$pkgdir/etc/calamares/"
+
+    # Calamares modules
+    install -dm755 "$pkgdir/etc/calamares/modules"
+    cp -r "$srcdir/calamares-modules/"* "$pkgdir/etc/calamares/modules/"
+
+    # Additional WindOS-specific modules
+    install -dm755 "$pkgdir/usr/lib/calamares/modules"
+    cp -r "$srcdir/modules/"* "$pkgdir/usr/lib/calamares/modules/"
+}
+
+cat > windos-installer.install << 'INSTALL_EOF'
+post_install() {
+    # Ensure Calamares uses WindOS branding by default
+    if [ -f /etc/calamares/settings.conf ]; then
+        sed -i 's/^branding:.*/branding: "windos"/' /etc/calamares/settings.conf
+    fi
+}
+
+post_upgrade() {
+    post_install
+}
+INSTALL_EOF

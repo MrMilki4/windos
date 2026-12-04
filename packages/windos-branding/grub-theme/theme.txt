@@ -1,0 +1,102 @@
+# WindOS GRUB Theme
+# Author: WindOS Team
+# License: GPL3
+
+# Colors (Catppuccin Mocha inspired)
+color_bg = "#1e1e2e"      # Base
+color_fg = "#cdd6f4"      # Text
+color_accent = "#89b4fa"  # Blue
+color_surface = "#313244" # Surface0
+color_border = "#45475a"  # Surface1
+color_selected_bg = "#1e1e2e"
+color_selected_fg = "#f5e0dc" # Rosewater
+
+# Title
+title-text: "WindOS Boot Menu"
+title-font: "Noto Sans Bold 16"
+title-color: "#ffffff"
+title-align: "center"
+title-offset: "0, 40"
+
+# Background
+desktop-image: "background.png"
+desktop-color: "#1e1e2e"
+
+# Terminal
+terminal-font: "Monospace 10"
+terminal-border: "0"
+terminal-box: "terminal_box_*.png"
+terminal-color: "#cdd6f4"
+terminal-align: "center"
+
+# Progress bar (timeout)
+progress_bar: {
+  id: "__timeout__"
+  x: 50%
+  y: 88%
+  width: 60%
+  height: 6
+  bg_color: "#313244"
+  fg_color: "#89b4fa"
+  border_color: "#45475a"
+  text_color: "#cdd6f4"
+  font: "Noto Sans 10"
+  text: "@TIMEOUT_NOTIFICATION_SHORT@"
+  hide_if_no_timeout: true
+}
+
+# Boot menu
+boot_menu: {
+  left: 10%
+  top: 22%
+  width: 80%
+  height: 60%
+  item_font: "Noto Sans 14"
+  item_color: "#cdd6f4"
+  selected_item_color: "#1e1e2e"
+  selected_item_font: "Noto Sans Bold 14"
+  item_padding: 12
+  item_spacing: 8
+  icon_width: 48
+  icon_height: 48
+  item_icon_padding: 10
+  # Scrollbar
+  scrollbar: true
+  scrollbar_width: 8
+  scrollbar_color: "#45475a"
+  scrollbar_thumb_color: "#6c7086"
+}
+
+# Help text at bottom
+label: {
+  left: 50%
+  top: 93%
+  width: 90%
+  align: "center"
+  font: "Noto Sans 10"
+  color: "#6c7086"
+  text: "WindOS — Linux for everyone  |  F1: Help  F2: Options  C: Command line  E: Edit entry"
+}
+
+# Icons for menu entries
+# Place PNG files named: linux.png, windows.png, uefi.png, shutdown.png, reboot.png
+# in the same directory as theme.txt
+
+# Menu entry classes styling
++ boot_menu {
+  class_normal {
+    color: "#cdd6f4"
+  }
+  class_highlight {
+    color: "#1e1e2e"
+  }
+  class_kernels {
+    color: "#89b4fa"
+  }
+  class_os {
+    color: "#a6e3a1"
+  }
+  class_tools {
+    color: "#f9e2af"
+  }
+}

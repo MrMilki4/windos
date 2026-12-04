@@ -1,0 +1,97 @@
+# WindOS Polkit Rules
+# Allow wheel group to perform administrative actions without password
+# Author: WindOS Team
+
+polkit.addRule(function(action, subject) {
+    // Wheel group gets full admin access
+    if (subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});
+
+// Allow users to manage color profiles
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.color-manager.create-device" ||
+        action.id == "org.freedesktop.color-manager.create-profile" ||
+        action.id == "org.freedesktop.color-manager.delete-device" ||
+        action.id == "org.freedesktop.color-manager.delete-profile" ||
+        action.id == "org.freedesktop.color-manager.modify-device" ||
+        action.id == "org.freedesktop.color-manager.modify-profile") {
+        if (subject.isInGroup("wheel") || subject.active) {
+            return polkit.Result.YES;
+        }
+    }
+});
+
+// Allow users to manage network connections
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.freedesktop.NetworkManager.") == 0) {
+        if (subject.isInGroup("wheel") || subject.active) {
+            return polkit.Result.YES;
+        }
+    }
+});
+
+// Allow users to manage printing
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.opensuse.cupsmanager.") == 0 ||
+        action.id.indexOf("org.freedesktop.cups.") == 0) {
+        if (subject.isInGroup("wheel") || subject.isInGroup("lp")) {
+            return polkit.Result.YES;
+        }
+    }
+});
+
+// Allow users to manage disks/partitions (udisks2)
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.freedesktop.udisks2.") == 0) {
+        if (subject.isInGroup("wheel") || subject.isInGroup("storage")) {
+            return polkit.Result.YES;
+        }
+    }
+});
+
+// Allow users to manage systemd services
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.freedesktop.systemd1.") == 0) {
+        if (subject.isInGroup("wheel")) {
+            return polkit.Result.YES;
+        }
+    }
+});
+
+// Allow users to manage locale/timezone
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.locale1.set-locale" ||
+        action.id == "org.freedesktop.timedate1.set-time" ||
+        action.id == "org.freedesktop.timedate1.set-timezone" ||
+        action.id == "org.freedesktop.timedate1.set-ntp") {
+        if (subject.isInGroup("wheel")) {
+            return polkit.Result.YES;
+        }
+    }
+});
+
+// Allow users to manage firmware updates
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.freedesktop.fwupd.") == 0) {
+        if (subject.isInGroup("wheel")) {
+            return polkit.Result.YES;
+        }
+    }
+});
+
+// Allow users to manage Flatpak
+polkit.addRule(function(action, subject) {
+    if (action.id.indexOf("org.flatpak.") == 0) {
+        if (subject.isInGroup("wheel") || subject.active) {
+            return polkit.Result.YES;
+        }
+    }
+});
+
+// Default deny for everything else (explicit)
+polkit.addRule(function(action, subject) {
+    // This is the default behavior, but we make it explicit
+    return polkit.Result.NOT_HANDLED;
+});

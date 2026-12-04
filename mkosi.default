@@ -1,0 +1,107 @@
+# WindOS - mkosi configuration
+# Build: mkosi -f (в системе с systemd, или через mkosi в контейнере)
+# Requires: mkosi >= 20, archlinux keyring
+
+[Distribution]
+Distribution=arch
+Release=rolling
+
+[Output]
+Output=windos-live.iso
+OutputMode=iso
+Bootable=yes
+Bootloader=grub
+UnifiedKernelImage=no
+UKIFallback=no
+
+[Content]
+Packages=base base-devel linux linux-firmware linux-headers
+Packages=grub efibootmgr os-prober
+Packages=networkmanager network-manager-applet
+Packages=cinnamon cinnamon-translations nemo nemo-fileroller
+Packages=lightdm lightdm-gtk-greeter lightdm-gtk-greeter-settings
+Packages=plymouth plymouth-theme-breeze
+Packages=firefox thunderbird
+Packages=vim nano sudo polkit gvfs gvfs-mtp gvfs-nfs gvfs-smb
+Packages=pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber
+Packages=bluez bluez-utils blueman
+Packages=cups cups-pdf system-config-printer
+Packages=timeshift timeshift-autosnap grub-btrfs snapper
+Packages=btrfs-progs dosfstools e2fsprogs exfatprogs f2fs-tools jfsutils nilfs-utils reiserfsprogs xfsprogs
+Packages=reflector pacman-contrib archlinux-keyring
+Packages=calamares calamares-utils
+Packages=qt6-base qt6-declarative qt6-svg qt6-tools
+Packages=python python-pip python-pyqt6
+Packages=noto-fonts noto-fonts-cjk noto-fonts-emoji ttf-liberation ttf-dejavu
+Packages=adwaita-icon-theme breeze-icons papirus-icon-theme
+Packages=archlinux-appstream-data appstream-glib
+Packages=intel-ucode amd-ucode
+Packages=linux-lts linux-lts-headers
+# Для VirtualBox/VMware гостей
+Packages=virtualbox-guest-utils open-vm-tools
+# AUR helper (соберём из исходников в mkosi.build)
+# Packages=yay
+
+[Locale]
+Locale=en_US.UTF-8
+Locale=ru_RU.UTF-8
+Keymap=us
+Keymap=ru
+X11Keymap=us,ru
+X11Options=grp:alt_shift_toggle
+
+[Time]
+TimeZone=Europe/Moscow
+NTP=yes
+
+[Users]
+RootPassword=windos
+User=liveuser
+UserPassword=liveuser
+UserGroups=wheel video audio optical storage network lp scanner power
+# Автовход для live-режима
+AutoLogin=yes
+
+[Services]
+Enabled=NetworkManager
+Enabled=lightdm
+Enabled=bluetooth
+Enabled=cups
+Enabled=systemd-timesyncd
+Enabled=systemd-resolved
+Enabled=fstrim.timer
+Enabled=grub-btrfs.path
+Enabled=snapper-timeline.timer
+Enabled=snapper-cleanup.timer
+
+[Scripts]
+# Пост-установочные скрипты выполняются в чруте
+PostInstall=mkosi.build
+
+[Format]
+Type=btrfs
+Label=WINDOS
+# Сжатие zstd:1 — баланс скорости/размера
+Compress=zstd:1
+Subvolumes=@ @home @var_log @var_cache @snapshots
+# @ — корень, @home — /home, @snapshots — для snapper
+
+[Boot]
+# GRUB настройки
+GrubMenuEntry=WindOS
+GrubMenuEntryLinux=WindOS (Linux)
+GrubMenuEntryFallback=WindOS (fallback)
+GrubTimeout=5
+GrubDistributor=WindOS
+# Secure Boot: требует shim-signed + grub-x86_64-efi-signed
+# SecureBoot=yes
+
+[ISO]
+VolumeID=WINDOS_LIVE
+Publisher=WindOS Project
+Application=WindOS Live/Install ISO
+
+[Security]
+# Для live-образа менее строго, для установленной системы — ужесточим
+SELinux=no
+AppArmor=yes

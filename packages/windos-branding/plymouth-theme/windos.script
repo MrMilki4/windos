@@ -1,0 +1,93 @@
+# WindOS Plymouth Theme Script
+# Based on Catppuccin Mocha colors
+# Author: WindOS Team
+
+Window.SetTitle("WindOS");
+
+# Load images
+background_img = Image("background.png");
+logo_img = Image("logo.png");
+spinner_img = Image("spinner.png");
+
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
+
+# Background sprite
+bg_sprite = Sprite();
+bg_sprite.SetImage(background_img);
+bg_sprite.SetPosition(0, 0);
+
+# Logo - centered, slightly above center
+logo_x = (screen_width - logo_img.GetWidth()) / 2;
+logo_y = (screen_height - logo_img.GetHeight()) / 2 - 60;
+
+logo_sprite = Sprite();
+logo_sprite.SetImage(logo_img);
+logo_sprite.SetPosition(logo_x, logo_y);
+
+# Spinner - below logo
+spinner_x = (screen_width - spinner_img.GetWidth()) / 2;
+spinner_y = logo_y + logo_img.GetHeight() + 40;
+
+spinner_sprite = Sprite();
+spinner_sprite.SetImage(spinner_img);
+spinner_sprite.SetPosition(spinner_x, spinner_y);
+
+# Status text
+status_text = "";
+status_font = Font("Noto Sans", 16);
+status_color = [1.0, 1.0, 1.0];  # White
+
+status_sprite = Sprite();
+status_sprite.SetPosition((screen_width - 400) / 2, spinner_y + spinner_img.GetHeight() + 20);
+
+# Animation state
+angle = 0;
+spinner_speed = 2.5;  # radians per second
+
+fun update_status() {
+    status_sprite.SetImage(Text(status_text, status_font, status_color[0], status_color[1], status_color[2]));
+}
+
+fun refresh_callback() {
+    # Rotate spinner
+    angle = angle + spinner_speed * Plymouth.GetFrameTime();
+    if (angle > 2 * 3.14159) {
+        angle = angle - 2 * 3.14159;
+    }
+    spinner_sprite.SetAngle(angle);
+}
+
+fun progress_callback(duration, progress) {
+    status_text = "Starting WindOS...";
+    update_status();
+}
+
+fun boot_progress_callback(duration, progress) {
+    # progress goes from 0.0 to 1.0
+    status_text = "Preparing desktop...";
+    update_status();
+}
+
+fun quit_callback() {
+    status_text = "Welcome to WindOS";
+    update_status();
+    # Brief pause before transition
+    Plymouth.Quit();
+}
+
+# Message callback for systemd messages
+fun message_callback(text) {
+    status_text = text;
+    update_status();
+}
+
+# Set callbacks
+Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetBootProgressFunction(progress_callback);
+Plymouth.SetQuitFunction(quit_callback);
+Plymouth.SetMessageFunction(message_callback);
+
+# Initial status
+status_text = "Starting WindOS...";
+update_status();

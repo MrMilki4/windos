@@ -1,0 +1,441 @@
+# WindOS Default Settings (dconf)
+# Compiled with: dconf compile /etc/dconf/db/local /etc/dconf/db/local.d
+# Author: WindOS Team
+
+# ===================================================================
+# Desktop Interface (GTK)
+# ===================================================================
+[org/gnome/desktop/interface]
+gtk-theme='Adwaita-dark'
+icon-theme='Papirus-Dark'
+cursor-theme='Adwaita'
+font-name='Noto Sans 10'
+monospace-font-name='Monospace 10'
+document-font-name='Noto Sans 10'
+enable-animations=true
+toolkit-accessibility=false
+color-scheme='prefer-dark'
+cursor-size=24
+text-scaling-factor=1.0
+clock-format='24h'
+show-battery-percentage=true
+location-enabled=false
+
+# ===================================================================
+# Window Manager (Muffin/Cinnamon)
+# ===================================================================
+[org/gnome/desktop/wm/preferences]
+theme='Adwaita-dark'
+titlebar-font='Noto Sans Bold 10'
+button-layout='close,minimize,maximize:'
+focus-mode='click'
+auto-raise=false
+resize-with-right-button=true
+mouse-button-modifier='<Super>'
+num-workspaces=4
+workspaces-only-on-primary=false
+action-double-click-titlebar='toggle-maximize'
+action-middle-click-titlebar='lower'
+action-right-click-titlebar='menu'
+
+# ===================================================================
+# Background
+# ===================================================================
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/backgrounds/windos/windos-wallpaper.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/windos/windos-wallpaper.jpg'
+picture-options='zoom'
+primary-color='#1e1e2e'
+secondary-color='#11111b'
+color-shading-type='solid'
+
+[org/gnome/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/windos/windos-lockscreen.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/windos/windos-lockscreen.jpg'
+idle-activation-enabled=true
+lock-enabled=true
+lock-delay=300
+embedded-keyboard-enabled=true
+embedded-keyboard-command='onboard'
+
+# ===================================================================
+# Cinnamon Panel
+# ===================================================================
+[org/cinnamon/panels/default]
+panels=['panel1']
+
+[org/cinnamon/panels/panel1]
+panel-id=0
+position=bottom
+size=48
+zone=0
+centered=false
+auto-hide=false
+hide-delay=300
+show-delay=0
+launcher-list-enabled=true
+
+[org/cinnamon/applets/panel1:left]
+applets=['menu@cinnamon.org:0', 'show-desktop@cinnamon.org:1', 'grouped-window-list@cinnamon.org:2']
+
+[org/cinnamon/applets/panel1:center]
+applets=[]
+
+[org/cinnamon/applets/panel1:right]
+applets=['keyboard@cinnamon.org:3', 'removable-drives@cinnamon.org:4', 'network@cinnamon.org:5', 'sound@cinnamon.org:6', 'power@cinnamon.org:7', 'calendar@cinnamon.org:8', 'systray@cinnamon.org:9']
+
+# Menu applet
+[org/cinnamon/menu]
+menu-icon='/usr/share/icons/windos/windos-logo.svg'
+menu-icon-size=24
+use-custom-menu-icon=true
+favorites=['firefox.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'cinnamon-settings.desktop', 'software-center.desktop']
+recent-documents=5
+show-recent=true
+show-places=true
+show-system=true
+
+# Show Desktop
+[org/cinnamon/applets/show-desktop@cinnamon.org:1]
+show-tooltip=true
+
+# Grouped Window List
+[org/cinnamon/applets/grouped-window-list@cinnamon.org:2]
+group-windows=true
+show-icon-only=false
+show-tooltips=true
+show-window-icons=true
+include-all-workspaces=false
+include-all-monitors=false
+
+# Keyboard
+[org/cinnamon/applets/keyboard@cinnamon.org:3]
+show-flags=true
+show-group-name=false
+
+# Removable Drives
+[org/cinnamon/applets/removable-drives@cinnamon.org:4]
+show-tooltips=true
+
+# Network
+[org/cinnamon/applets/network@cinnamon.org:5]
+show-vpn=true
+show-ethernet=true
+show-wifi=true
+
+# Sound
+[org/cinnamon/applets/sound@cinnamon.org:6]
+show-microphone=true
+volume-step=5
+volume-max=150
+
+# Power
+[org/cinnamon/applets/power@cinnamon.org:7]
+show-percentage=true
+show-time=true
+show-icon=true
+low-battery-threshold=20
+critical-battery-threshold=10
+
+# Calendar
+[org/cinnamon/applets/calendar@cinnamon.org:8]
+show-week-numbers=true
+use-24h-format=true
+show-seconds=false
+calendar-type='gregorian'
+
+# System Tray
+[org/cinnamon/applets/systray@cinnamon.org:9]
+icon-size=22
+hidden-icons=[]
+
+# ===================================================================
+# Cinnamon Desktop Effects
+# ===================================================================
+[org/cinnamon/muffin]
+overlay-key='<Super>'
+compositing=true
+edge-tiling=true
+center-tiling=true
+maximize-tiling=true
+smart-snapping=true
+snapping-distance=10
+resize-popup=true
+tile-hud=true
+tile-preview=true
+
+# Window animations
+[org/cinnamon/desktop/effects]
+enable-minimize-effect=true
+enable-close-effect=true
+enable-tile-effect=true
+enable-window-flip=true
+enable-scale=true
+enable-expo=true
+
+# ===================================================================
+# Nemo (File Manager)
+# ===================================================================
+[org/nemo/preferences]
+default-folder-viewer='icon-view'
+show-hidden-files=false
+show-desktop-icons=true
+desktop-font='Noto Sans 10'
+desktop-icon-size=48
+home-viewer='icon-view'
+sidebar-width=200
+zoom-level='standard'
+click-policy='single'
+open-with-single-click=true
+show-image-thumbnails='always'
+thumbnail-limit=10485760
+sort-by='name'
+sort-reversed=false
+sort-type='natural'
+date-format='locale'
+list-view-default-visible-columns=['name', 'size', 'type', 'date_modified']
+list-view-default-column-widths=[250, 80, 120, 150]
+icon-view-default-zoom-level='standard'
+compact-view-default-zoom-level='small'
+show-directory-item-counts='local-only'
+confirm-trash=true
+confirm-delete=true
+enable-delete=true
+trash-icon-name='user-trash-full'
+trash-icon-name-empty='user-trash'
+default-sort-order='name'
+default-sort-in-reverse-order=false
+always-use-location-entry=false
+show-full-path-titles=false
+show-icon-thumbnails-on-desktop=true
+desktop-layout='grid'
+desktop-grid-alignment='vertical'
+default-folder-viewer='icon-view'
+
+[org/nemo/window-state]
+geometry='100,100,1200,800'
+maximized=false
+sidebar-width=200
+show-hidden-files=false
+
+[org/nemo/desktop]
+desktop-layout='grid'
+grid-alignment='vertical'
+icon-size=48
+text-width=160
+show-orphaned=false
+volumes-visible=true
+home-icon-visible=false
+computer-icon-visible=false
+network-icon-visible=false
+trash-icon-visible=true
+mounted-volumes-visible=true
+
+# ===================================================================
+# Terminal (GNOME Terminal)
+# ===================================================================
+[org/gnome/terminal/legacy/profiles:/:b1dcc9dd-5262-4d8d-a863-c897e6d979b9]
+visible-name='WindOS Terminal'
+background-color='#1e1e2e'
+foreground-color='#cdd6f4'
+palette=['#1e1e2e', '#f38ba8', '#a6e3a1', '#f9e2af', '#89b4fa', '#f5c2e7', '#94e2d5', '#bac2de', '#6c7086', '#f38ba8', '#a6e3a1', '#f9e2af', '#89b4fa', '#f5c2e7', '#94e2d5', '#cdd6f4']
+use-theme-colors=false
+use-theme-background=false
+cursor-colors-set=true
+cursor-foreground-color='#1e1e2e'
+cursor-background-color='#f5e0dc'
+cursor-shape='block'
+cursor-blink-mode='on'
+font='Monospace 11'
+scrollback-unlimited=true
+scrollback-lines=10000
+scroll-on-output=false
+scroll-on-keystroke=true
+audible-bell=false
+visible-bell=false
+use-transparent-background=false
+background-transparency-percent=0
+background-image=''
+background-image-style='centered'
+
+# Default profile
+[org/gnome/terminal/legacy/profiles:/]
+default='b1dcc9dd-5262-4d8d-a863-c897e6d979b9'
+list=['b1dcc9dd-5262-4d8d-a863-c897e6d979b9']
+
+# ===================================================================
+# Keyboard Shortcuts
+# ===================================================================
+[org/gnome/desktop/wm/keybindings]
+switch-applications=['<Super>Tab']
+switch-applications-backward=['<Shift><Super>Tab']
+switch-windows=['<Alt>Tab']
+switch-windows-backward=['<Shift><Alt>Tab']
+switch-to-workspace-left=['<Super>Page_Up', '<Control><Alt>Left']
+switch-to-workspace-right=['<Super>Page_Down', '<Control><Alt>Right']
+switch-to-workspace-up=['<Control><Alt>Up']
+switch-to-workspace-down=['<Control><Alt>Down']
+move-to-workspace-left=['<Shift><Control><Alt>Left']
+move-to-workspace-right=['<Shift><Control><Alt>Right']
+move-to-workspace-up=['<Shift><Control><Alt>Up']
+move-to-workspace-down=['<Shift><Control><Alt>Down']
+toggle-maximized=['<Super>Up']
+toggle-fullscreen=['<Super>Down']
+minimize=['<Super>H']
+close=['<Alt>F4']
+show-desktop=['<Super>D']
+panel-main-menu=['<Super>Escape']
+panel-run-dialog=['<Alt>F2']
+
+[org/cinnamon/desktop/keybindings/media-keys]
+volume-up=['XF86AudioRaiseVolume']
+volume-down=['XF86AudioLowerVolume']
+volume-mute=['XF86AudioMute']
+play=['XF86AudioPlay']
+pause=['XF86AudioPause']
+next=['XF86AudioNext']
+previous=['XF86AudioPrev']
+stop=['XF86AudioStop']
+eject=['XF86Eject']
+screenreader=['<Super>Alt>S']
+magnifier=['<Super>Alt>M']
+terminal=['<Super>T']
+home=['<Super>E']
+www=['<Super>W']
+mail=['<Super>M']
+calculator=['<Super>C']
+screenshot=['Print']
+area-screenshot=['<Shift>Print']
+window-screenshot=['<Alt>Print']
+screencast=['<Control><Shift>Print']
+
+# Custom WindOS shortcuts
+[org/cinnamon/desktop/keybindings/custom-keybindings]
+custom-list=['windos-settings', 'windos-terminal', 'windos-files', 'windos-browser']
+
+[org/cinnamon/desktop/keybindings/custom-keybindings:/windos-settings]
+name='WindOS Settings'
+command='cinnamon-settings'
+binding='<Super>I'
+
+[org/cinnamon/desktop/keybindings/custom-keybindings:/windos-terminal]
+name='Terminal'
+command='gnome-terminal'
+binding='<Super>T'
+
+[org/cinnamon/desktop/keybindings/custom-keybindings:/windos-files]
+name='Files'
+command='nemo'
+binding='<Super>E'
+
+[org/cinnamon/desktop/keybindings/custom-keybindings:/windos-browser]
+name='Web Browser'
+command='firefox'
+binding='<Super>W'
+
+# ===================================================================
+# Power Management
+# ===================================================================
+[org/cinnamon/settings-daemon/plugins/power]
+sleep-inactive-ac-type='suspend'
+sleep-inactive-battery-type='suspend'
+sleep-inactive-ac-timeout=1800
+sleep-inactive-battery-timeout=900
+lid-close-ac-action='suspend'
+lid-close-battery-action='suspend'
+critical-battery-action='hibernate'
+percentage-low=20
+percentage-critical=10
+percentage-action=5
+time-low=1200
+time-critical=300
+time-action=120
+idle-dim=true
+idle-dim-time=300
+idle-brightness=50
+
+# ===================================================================
+# Notifications
+# ===================================================================
+[org/cinnamon/desktop/notifications]
+show-banners=true
+show-in-lock-screen=true
+show-in-center=false
+banner-timeout=5
+
+# ===================================================================
+# Media Handling
+# ===================================================================
+[org/cinnamon/desktop/media-handling]
+automount=true
+automount-open=true
+autorun-never=false
+autorun-x-content-start-app=['x-content/audio-cd', 'x-content/video-dvd', 'x-content/image-dcf']
+autorun-x-content-open-folder=['x-content/audio-cd', 'x-content/video-dvd', 'x-content/image-dcf', 'x-content/software']
+
+# ===================================================================
+# Accessibility
+# ===================================================================
+[org/cinnamon/desktop/a11y/keyboard]
+enable=true
+stickykeys-enable=false
+slowkeys-enable=false
+bouncekeys-enable=false
+mousekeys-enable=false
+togglekeys-enable=false
+
+[org/cinnamon/desktop/a11y/magnifier]
+mag-factor=2.0
+mag-mode='full-screen'
+mouse-tracking='centered'
+
+# ===================================================================
+# Search (Tracker)
+# ===================================================================
+[org/freedesktop/tracker/miner/files]
+index-recursive-directories=['&DESKTOP', '&DOCUMENTS', '&DOWNLOAD', '&MUSIC', '&PICTURES', '&VIDEOS']
+ignored-directories=['&TRASH', '*/.git', '*/.cache', '*/.local/share/Trash', '*/node_modules', '*/target', '*/build', '*/dist']
+ignored-files=['*.tmp', '*.bak', '*.swp', '*.o', '*.pyc', '*.class', '*.jar', '*.war', '*.ear', '*.zip', '*.tar.gz', '*.tgz', '*.iso', '*.img', '*.vdi', '*.vmdk', '*.qcow2']
+
+# ===================================================================
+# GTK File Chooser
+# ===================================================================
+[org/gtk/settings/file-chooser]
+show-hidden=false
+sort-column='name'
+sort-order='ascending'
+show-size-column=true
+show-type-column=true
+show-modified-column=true
+location-mode='path-bar'
+startup-mode='recent'
+
+# ===================================================================
+# Color Scheme (for GTK4/libadwaita apps)
+# ===================================================================
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+
+# ===================================================================
+# Input Sources (Keyboard layouts)
+# ===================================================================
+[org/gnome/desktop/input-sources]
+sources=[('xkb', 'us'), ('xkb', 'ru')]
+xkb-options=['grp:alt_shift_toggle', 'grp_led:scroll']
+show-all-sources=true
+current=0
+
+# ===================================================================
+# Sound
+# ===================================================================
+[org/cinnamon/desktop/sound]
+event-sounds=true
+input-feedback-sounds=false
+alert-sound='freedesktop/stereo/dialog-information.oga'
+volume-sound='freedesktop/stereo/audio-volume-change.oga'
+
+# ===================================================================
+# Bluetooth
+# ===================================================================
+[org/bluez/agent]
+capability='KeyboardDisplay'

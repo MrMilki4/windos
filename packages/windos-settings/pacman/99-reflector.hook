@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = pacman-mirrorlist
+
+[Action]
+Description = Updating mirrorlist with reflector...
+When = PostTransaction
+Exec = /usr/bin/reflector --country Russia,Germany,France,Netherlands --protocol https --latest 20 --sort rate --save /etc/pacman.d/mirrorlist
+Depends = reflector

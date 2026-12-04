@@ -1,0 +1,46 @@
+# WindOS .gitignore
+
+# Build artifacts
+*.iso
+*.iso.xz
+*.iso.sig
+windos-live.iso*
+
+# mkosi build directories
+/var/tmp/mkosi-*/
+/var/cache/mkosi/
+
+# Package build
+packages/*/pkg/
+packages/*/src/
+packages/*/*.pkg.tar.zst
+packages/*/*.pkg.tar.xz
+packages/*/*.log
+packages/*/*.sig
+packages/repo/
+
+# Repository
+repo/
+*.db.tar.gz
+*.db.tar.gz.sig
+*.files.tar.gz
+*.files.tar.gz.sig
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temporary files
+/tmp/
+*.tmp
+*.temp

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2160" viewBox="0 0 3840 2160">
+  <defs>
+    <linearGradient id="wpGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1e1e2e"/>
+      <stop offset="20%" style="stop-color:#1a1a2e"/>
+      <stop offset="50%" style="stop-color:#181825"/>
+      <stop offset="80%" style="stop-color:#1a1a2e"/>
+      <stop offset="100%" style="stop-color:#11111b"/>
+    </linearGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
+      <stop offset="0%" style="stop-color:#89b4fa;stop-opacity:0.06"/>
+      <stop offset="60%" style="stop-color:#89b4fa;stop-opacity:0.02"/>
+      <stop offset="100%" style="stop-color:#89b4fa;stop-opacity:0"/>
+    </radialGradient>
+    <radialGradient id="cornerGlow1" cx="15%" cy="15%" r="35%" fx="15%" fy="15%">
+      <stop offset="0%" style="stop-color:#74c7ec;stop-opacity:0.04"/>
+      <stop offset="100%" style="stop-color:#74c7ec;stop-opacity:0"/>
+    </radialGradient>
+    <radialGradient id="cornerGlow2" cx="85%" cy="85%" r="35%" fx="85%" fy="85%">
+      <stop offset="0%" style="stop-color:#94e2d5;stop-opacity:0.04"/>
+      <stop offset="100%" style="stop-color:#94e2d5;stop-opacity:0"/>
+    </radialGradient>
+    <pattern id="gridPattern" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M 80 0 L 0 0 0 80" fill="none" stroke="#313244" stroke-width="0.5" opacity="0.15"/>
+    </pattern>
+  </defs>
+
+  <!-- Base gradient -->
+  <rect width="3840" height="2160" fill="url(#wpGrad)"/>
+
+  <!-- Center glow -->
+  <ellipse cx="1920" cy="1080" rx="1200" ry="700" fill="url(#centerGlow)"/>
+
+  <!-- Corner glows -->
+  <ellipse cx="576" cy="324" rx="600" ry="400" fill="url(#cornerGlow1)"/>
+  <ellipse cx="3264" cy="1836" rx="600" ry="400" fill="url(#cornerGlow2)"/>
+
+  <!-- Subtle grid pattern -->
+  <rect width="3840" height="2160" fill="url(#gridPattern)"/>
+
+  <!-- Central WindOS logo (subtle) -->
+  <g transform="translate(1920, 1080)" opacity="0.08">
+    <circle r="200" fill="#1e1e2e" stroke="#89b4fa" stroke-width="2"/>
+    <text x="0" y="70" text-anchor="middle" font-family="Noto Sans, Arial, sans-serif" font-size="180" font-weight="900" fill="#89b4fa">W</text>
+  </g>
+
+  <!-- Bottom accent line -->
+  <rect x="0" y="2120" width="3840" height="40" fill="#181825"/>
+  <rect x="0" y="2120" width="3840" height="2" fill="#89b4fa" opacity="0.3"/>
+</svg>

@@ -1,0 +1,11 @@
+{
+  "name": "WindOS-Dark",
+  "uuid": "windos-dark@windos",
+  "description": "WindOS Dark Theme - Catppuccin Mocha inspired",
+  "version": "1.0",
+  "author": "WindOS Team",
+  "shell-version": ["5.8", "6.0", "6.2"],
+  "type": "theme",
+  "license": "GPL-3.0",
+  "url": "https://github.com/windos/windos"
+}

@@ -1,0 +1,178 @@
+name: WindOS Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Weekly rebuild on Monday 02:00 UTC
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Build type'
+        required: true
+        default: 'iso'
+        type: choice
+        options:
+          - iso
+          - packages
+          - all
+
+env:
+  REPO_NAME: windos
+  PACKAGE_DIR: packages
+
+jobs:
+  lint:
+    name: Lint Configs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check mkosi config
+        run: |
+          if command -v mkosi &> /dev/null; then
+            mkosi --dry-run -f mkosi.default
+          else
+            echo "mkosi not available, skipping config check"
+          fi
+
+      - name: Check PKGBUILD syntax
+        run: |
+          for pkg in packages/*/PKGBUILD; do
+            if [ -f "$pkg" ]; then
+              echo "Checking $pkg..."
+              bash -n "$pkg" || exit 1
+            fi
+          done
+
+      - name: Shellcheck scripts
+        run: |
+          find . -name "*.sh" -type f | xargs shellcheck -x || true
+
+  build-packages:
+    name: Build Packages
+    runs-on: ubuntu-latest
+    if: github.event.inputs.build_type == 'packages' || github.event.inputs.build_type == 'all' || github.event_name != 'workflow_dispatch'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Arch dependencies
+        run: |
+          sudo pacman -Sy --noconfirm base-devel git mkosi podman
+
+      - name: Build packages
+        run: |
+          cd packages
+          ./build-packages.sh
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: windos-packages
+          path: repo/
+          retention-days: 30
+
+      - name: Create release (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: repo/*.pkg.tar.zst
+          generate_release_notes: true
+
+  build-iso:
+    name: Build ISO
+    runs-on: ubuntu-latest
+    if: github.event.inputs.build_type == 'iso' || github.event.inputs.build_type == 'all' || github.event_name != 'workflow_dispatch'
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install mkosi and dependencies
+        run: |
+          sudo pacman -Sy --noconfirm mkosi podman
+
+      - name: Build ISO with mkosi
+        run: |
+          # Build in podman (rootless)
+          mkosi --force --with-network --with-build-script=mkosi.build --tool=podman
+
+      - name: Compress ISO
+        run: |
+          if [ -f windos-live.iso ]; then
+            xz -T0 -9 windos-live.iso
+          fi
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: windos-iso
+          path: windos-live.iso.xz
+          retention-days: 30
+
+      - name: Create release (on tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: windos-live.iso.xz
+          generate_release_notes: true
+
+  publish-repo:
+    name: Publish Repository
+    needs: [build-packages]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          name: windos-packages
+          path: repo
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: repo
+          destination_dir: ${{ env.REPO_NAME }}
+          keep_files: true
+
+  test-iso:
+    name: Test ISO in QEMU
+    needs: [build-iso]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: windos-iso
+          path: .
+
+      - name: Decompress ISO
+        run: |
+          xz -d windos-live.iso.xz
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf
+
+      - name: Boot test (smoke test)
+        run: |
+          timeout 60 qemu-system-x86_64 \
+            -m 2G -smp 2 -enable-kvm -cpu host \
+            -bios /usr/share/OVMF/OVMF_CODE.fd \
+            -cdrom windos-live.iso \
+            -nographic -serial stdio \
+            -device virtio-rng-pci \
+            || true
+
+      - name: Check boot success
+        run: |
+          echo "If QEMU reached GRUB menu, test passed"

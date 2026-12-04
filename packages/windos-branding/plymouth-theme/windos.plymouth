@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=WindOS
+Description=WindOS Boot Splash Theme
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/windos
+ScriptFile=/usr/share/plymouth/themes/windos/windos.script

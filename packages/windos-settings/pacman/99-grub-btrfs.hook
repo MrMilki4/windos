@@ -1,0 +1,16 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = linux
+Target = linux-lts
+Target = linux-zen
+Target = linux-hardened
+Target = grub
+Target = grub-btrfs
+
+[Action]
+Description = Updating GRUB-BTRFS menu with new snapshots...
+When = PostTransaction
+Exec = /usr/bin/grub-btrfs --syslog
+Depends = grub-btrfs

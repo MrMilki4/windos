@@ -1,0 +1,16 @@
+[Unit]
+Description=WindOS First Boot Setup
+Documentation=https://windos.example.com
+After=network-online.target graphical.target
+Wants=network-online.target
+ConditionPathExists=!/etc/windos-firstboot-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/windos/windos-firstboot.sh
+RemainAfterExit=yes
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

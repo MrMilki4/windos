@@ -1,0 +1,575 @@
+/* WindOS Cinnamon Theme */
+/* Based on Mint-Y-Dark with Catppuccin Mocha colors */
+/* Author: WindOS Team */
+
+/* ===== Color Definitions ===== */
+@define-color panel_bg #1e1e2e;
+@define-color panel_fg #cdd6f4;
+@define-color panel_border #313244;
+@define-color menu_bg #181825;
+@define-color menu_fg #cdd6f4;
+@define-color menu_border #313244;
+@define-color menu_hover_bg #313244;
+@define-color menu_selected_bg #89b4fa;
+@define-color menu_selected_fg #1e1e2e;
+@define-color tooltip_bg #1e1e2e;
+@define-color tooltip_fg #cdd6f4;
+@define-color tooltip_border #313244;
+@define-color notification_bg #181825;
+@define-color notification_fg #cdd6f4;
+@define-color notification_border #313244;
+@define-color accent_bg #89b4fa;
+@define-color accent_fg #1e1e2e;
+@define-color window_bg #1e1e2e;
+@define-color window_border #313244;
+@define-color titlebar_bg #181825;
+@define-color titlebar_fg #cdd6f4;
+@define-color titlebar_border #313244;
+
+/* ===== Panel ===== */
+#panel {
+    background-color: @panel_bg;
+    border-bottom: 1px solid @panel_border;
+    color: @panel_fg;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 10pt;
+    height: 48px;
+}
+
+/* Panel buttons (menu, window list, applets) */
+.panel-button {
+    background-color: transparent;
+    color: @panel_fg;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 10px;
+    transition: background-color 150ms ease;
+}
+
+.panel-button:hover {
+    background-color: @panel_border;
+}
+
+.panel-button:active {
+    background-color: #45475a;
+}
+
+.panel-button:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px @accent_bg;
+}
+
+/* Menu button (Start button) */
+#menuButton {
+    background-color: @accent_bg;
+    color: @accent_fg;
+    border-radius: 8px;
+    padding: 6px 16px;
+    font-weight: bold;
+    font-size: 11pt;
+    margin: 4px 8px;
+    box-shadow: 0 2px 8px alpha(@accent_bg, 0.3);
+}
+
+#menuButton:hover {
+    background-color: shade(@accent_bg, 0.9);
+}
+
+#menuButton:active {
+    background-color: shade(@accent_bg, 1.1);
+}
+
+/* Window list (taskbar) */
+.window-list {
+    spacing: 4px;
+}
+
+.window-list-item {
+    background-color: transparent;
+    color: @panel_fg;
+    border-radius: 6px;
+    padding: 6px 12px;
+    transition: background-color 150ms ease;
+}
+
+.window-list-item:hover {
+    background-color: @panel_border;
+}
+
+.window-list-item:active,
+.window-list-item:checked {
+    background-color: @accent_bg;
+    color: @accent_fg;
+    font-weight: 500;
+}
+
+/* Grouped window list */
+.window-list-box {
+    spacing: 2px;
+}
+
+.window-list-box .window-list-item {
+    padding: 6px 10px;
+}
+
+/* System tray */
+.system-tray {
+    spacing: 6px;
+    padding: 0 8px;
+}
+
+.system-tray-icon {
+    padding: 4px;
+}
+
+.system-tray-icon:hover {
+    background-color: @panel_border;
+    border-radius: 6px;
+}
+
+/* Applets */
+.applet {
+    padding: 0 4px;
+}
+
+.applet-button {
+    background-color: transparent;
+    color: @panel_fg;
+    border-radius: 6px;
+    padding: 6px 10px;
+}
+
+.applet-button:hover {
+    background-color: @panel_border;
+}
+
+.applet-button:active {
+    background-color: #45475a;
+}
+
+/* Clock applet */
+#clockDisplay {
+    font-family: "Noto Sans Mono", monospace;
+    font-size: 10pt;
+    padding: 0 12px;
+}
+
+#calendarArea {
+    padding: 8px;
+}
+
+/* Keyboard layout */
+.keyboard-layout {
+    font-weight: bold;
+    font-size: 9pt;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.keyboard-layout:hover {
+    background-color: @panel_border;
+}
+
+/* Sound applet */
+.sound-player {
+    padding: 8px;
+}
+
+/* Power applet */
+.power-applet {
+    padding: 4px 8px;
+}
+
+/* ===== Menu (Start Menu) ===== */
+.cinnamon-menu {
+    background-color: @menu_bg;
+    border: 1px solid @menu_border;
+    border-radius: 10px;
+    box-shadow: 0 8px 32px alpha(#11111b, 0.5);
+    padding: 8px;
+}
+
+/* Menu categories (left side) */
+.menu-category-button {
+    color: @menu_fg;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-weight: 500;
+    transition: all 150ms ease;
+}
+
+.menu-category-button:hover {
+    background-color: @menu_hover_bg;
+}
+
+.menu-category-button:selected {
+    background-color: @accent_bg;
+    color: @accent_fg;
+}
+
+/* Menu applications (right side) */
+.menu-application-button {
+    color: @menu_fg;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: all 150ms ease;
+}
+
+.menu-application-button:hover {
+    background-color: @menu_hover_bg;
+}
+
+.menu-application-button:selected {
+    background-color: alpha(@accent_bg, 0.2);
+    color: @accent_bg;
+}
+
+/* Menu search entry */
+.menu-search-entry {
+    background-color: @panel_bg;
+    color: @menu_fg;
+    border: 1px solid @menu_border;
+    border-radius: 8px;
+    padding: 8px 16px;
+    margin-bottom: 8px;
+    font-size: 11pt;
+}
+
+.menu-search-entry:focus {
+    border-color: @accent_bg;
+    box-shadow: 0 0 0 2px alpha(@accent_bg, 0.2);
+}
+
+/* Menu places, system buttons */
+.menu-places-button,
+.menu-system-button {
+    color: @menu_fg;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: all 150ms ease;
+}
+
+.menu-places-button:hover,
+.menu-system-button:hover {
+    background-color: @menu_hover_bg;
+}
+
+/* ===== Tooltips ===== */
+.cinnamon-tooltip {
+    background-color: @tooltip_bg;
+    color: @tooltip_fg;
+    border: 1px solid @tooltip_border;
+    border-radius: 8px;
+    padding: 8px 12px;
+    box-shadow: 0 4px 16px alpha(#11111b, 0.4);
+}
+
+/* ===== Notifications ===== */
+.notification {
+    background-color: @notification_bg;
+    color: @notification_fg;
+    border: 1px solid @notification_border;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 8px 32px alpha(#11111b, 0.5);
+    margin: 8px;
+}
+
+.notification-title {
+    font-weight: bold;
+    font-size: 11pt;
+}
+
+.notification-body {
+    margin-top: 4px;
+}
+
+.notification-icon {
+    margin-right: 12px;
+}
+
+.notification-action-button {
+    background-color: @accent_bg;
+    color: @accent_fg;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-weight: 500;
+    margin-top: 8px;
+}
+
+.notification-action-button:hover {
+    background-color: shade(@accent_bg, 0.9);
+}
+
+/* ===== Window Manager (Muffin) ===== */
+.frame {
+    background-color: @window_bg;
+    border: 1px solid @window_border;
+    border-radius: 8px 8px 0 0;
+}
+
+.frame:maximized {
+    border-radius: 0;
+}
+
+.frame:tiled {
+    border-radius: 0;
+}
+
+.titlebar {
+    background-color: @titlebar_bg;
+    color: @titlebar_fg;
+    border-bottom: 1px solid @titlebar_border;
+    border-radius: 8px 8px 0 0;
+    padding: 8px 16px;
+    height: 36px;
+}
+
+.titlebar:maximized {
+    border-radius: 0;
+}
+
+.titlebar:tiled {
+    border-radius: 0;
+}
+
+.titlebar-label {
+    font-weight: 500;
+    font-size: 10pt;
+}
+
+/* Titlebar buttons */
+.titlebar-button {
+    background-color: transparent;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    margin: 0 2px;
+    transition: background-color 150ms ease;
+}
+
+.titlebar-button:hover {
+    background-color: @titlebar_border;
+}
+
+.titlebar-button:active {
+    background-color: #45475a;
+}
+
+.titlebar-button.close:hover {
+    background-color: #f38ba8;
+    color: #1e1e2e;
+}
+
+.titlebar-button.maximize:hover {
+    background-color: #a6e3a1;
+    color: #1e1e2e;
+}
+
+.titlebar-button.minimize:hover {
+    background-color: #f9e2af;
+    color: #1e1e2e;
+}
+
+/* Window borders for tiled/maximized */
+.frame:maximized .titlebar,
+.frame:tiled .titlebar {
+    border-radius: 0;
+}
+
+/* Inactive window */
+.frame.inactive {
+    border-color: alpha(@window_border, 0.5);
+}
+
+.frame.inactive .titlebar {
+    background-color: alpha(@titlebar_bg, 0.8);
+    color: alpha(@titlebar_fg, 0.6);
+}
+
+.frame.inactive .titlebar-button {
+    color: alpha(@titlebar_fg, 0.4);
+}
+
+/* ===== Alt-Tab Switcher ===== */
+.switcher {
+    background-color: @menu_bg;
+    border: 1px solid @menu_border;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 8px 32px alpha(#11111b, 0.5);
+}
+
+.switcher-list {
+    spacing: 8px;
+}
+
+.switcher-item {
+    background-color: transparent;
+    border-radius: 8px;
+    padding: 8px;
+    transition: background-color 150ms ease;
+}
+
+.switcher-item:hover {
+    background-color: @menu_hover_bg;
+}
+
+.switcher-item:selected {
+    background-color: alpha(@accent_bg, 0.2);
+}
+
+.switcher-thumbnail {
+    border-radius: 6px;
+    border: 1px solid @menu_border;
+}
+
+.switcher-label {
+    color: @menu_fg;
+    font-size: 10pt;
+    margin-top: 6px;
+}
+
+/* ===== Workspace Switcher (Expo) ===== */
+.workspace-switcher {
+    background-color: @menu_bg;
+    border: 1px solid @menu_border;
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.workspace-thumbnail {
+    border: 2px solid transparent;
+    border-radius: 6px;
+    transition: border-color 150ms ease;
+}
+
+.workspace-thumbnail:active {
+    border-color: @accent_bg;
+}
+
+.workspace-thumbnail:hover {
+    border-color: @menu_hover_bg;
+}
+
+/* ===== Run Dialog (Alt+F2) ===== */
+.run-dialog {
+    background-color: @menu_bg;
+    border: 1px solid @menu_border;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 8px 32px alpha(#11111b, 0.5);
+}
+
+.run-dialog-entry {
+    background-color: @panel_bg;
+    color: @menu_fg;
+    border: 1px solid @menu_border;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 12pt;
+    caret-color: @accent_bg;
+}
+
+.run-dialog-entry:focus {
+    border-color: @accent_bg;
+    box-shadow: 0 0 0 2px alpha(@accent_bg, 0.2);
+}
+
+/* ===== Looking Glass (Debug) ===== */
+.looking-glass {
+    background-color: @menu_bg;
+    border: 1px solid @menu_border;
+    border-radius: 8px;
+}
+
+/* ===== On-Screen Keyboard ===== */
+.onboard-keyboard {
+    background-color: @menu_bg;
+    border: 1px solid @menu_border;
+    border-radius: 10px;
+}
+
+.onboard-key {
+    background-color: @panel_bg;
+    color: @panel_fg;
+    border: 1px solid @panel_border;
+    border-radius: 6px;
+}
+
+.onboard-key:hover {
+    background-color: @panel_border;
+}
+
+.onboard-key:active {
+    background-color: @accent_bg;
+    color: @accent_fg;
+}
+
+/* ===== Sound OSD ===== */
+.sound-osd {
+    background-color: @menu_bg;
+    border: 1px solid @menu_border;
+    border-radius: 10px;
+    padding: 16px 24px;
+}
+
+.sound-osd-level {
+    background-color: @accent_bg;
+}
+
+/* ===== Brightness OSD ===== */
+.brightness-osd {
+    background-color: @menu_bg;
+    border: 1px solid @menu_border;
+    border-radius: 10px;
+    padding: 16px 24px;
+}
+
+.brightness-osd-level {
+    background-color: #f9e2af;
+}
+
+/* ===== Magnifier ===== */
+.magnifier {
+    border: 2px solid @accent_bg;
+    border-radius: 8px;
+}
+
+/* ===== Custom WindOS Classes ===== */
+.windos-panel {
+    background-color: @panel_bg;
+    border-bottom: 2px solid @accent_bg;
+}
+
+.windos-menu {
+    background-color: @menu_bg;
+    border-radius: 12px;
+}
+
+.windos-button {
+    background-color: @accent_bg;
+    color: @accent_fg;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 20px;
+    font-weight: 600;
+}
+
+.windos-button:hover {
+    background-color: shade(@accent_bg, 0.9);
+}
+
+.windos-card {
+    background-color: @menu_bg;
+    border: 1px solid @menu_border;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 4px 16px alpha(#11111b, 0.3);
+}
+
+.windos-accent-text {
+    color: @accent_bg;
+}

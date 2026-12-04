@@ -1,0 +1,770 @@
+#!/bin/bash
+# mkosi.build — выполняется внутри чрута при сборке образа
+# Настраивает WindOS брендинг, дефолты, инсталлятор
+
+set -euo pipefail
+
+echo "=== WindOS: пост-установка в образе ==="
+
+# 1. GRUB тема WindOS
+echo "Настройка GRUB..."
+mkdir -p /usr/share/grub/themes/windos
+cat > /usr/share/grub/themes/windos/theme.txt << 'EOF'
+# WindOS GRUB Theme
+title-text: "WindOS Boot Menu"
+title-font: "Noto Sans Bold 16"
+title-color: "#ffffff"
+title-align: "center"
+title-offset: "0, 40"
+
+desktop-image: "background.png"
+desktop-color: "#1e1e2e"
+
+terminal-font: "Monospace 10"
+terminal-border: "0"
+terminal-box: "terminal_box_*.png"
+terminal-color: "#cdd6f4"
+terminal-align: "center"
+
+progress_bar: {
+  id: "__timeout__"
+  x: 50%
+  y: 85%
+  width: 60%
+  height: 8
+  bg_color: "#313244"
+  fg_color: "#89b4fa"
+  border_color: "#45475a"
+  text_color: "#cdd6f4"
+  font: "Noto Sans 10"
+  text: "@TIMEOUT_NOTIFICATION_SHORT@"
+  hide_if_no_timeout: true
+}
+
+boot_menu: {
+  left: 10%
+  top: 25%
+  width: 80%
+  height: 60%
+  item_font: "Noto Sans 14"
+  item_color: "#cdd6f4"
+  selected_item_color: "#1e1e2e"
+  selected_item_font: "Noto Sans Bold 14"
+  item_padding: 10
+  item_spacing: 8
+  icon_width: 48
+  icon_height: 48
+  item_icon_padding: 10
+}
+
+label: {
+  left: 50%
+  top: 92%
+  width: 80%
+  align: "center"
+  font: "Noto Sans 10"
+  color: "#6c7086"
+  text: "WindOS — Linux for everyone. F1: Help, F2: Options, C: Command line"
+}
+EOF
+
+# Создаём простой фон для GRUB (SVG -> PNG через ImageMagick если есть)
+cat > /usr/share/grub/themes/windos/background.svg << 'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1e1e2e"/>
+      <stop offset="50%" style="stop-color:#181825"/>
+      <stop offset="100%" style="stop-color:#11111b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#bg)"/>
+  <text x="960" y="400" text-anchor="middle" font-family="Noto Sans" font-size="72" font-weight="bold" fill="#89b4fa">WindOS</text>
+  <text x="960" y="500" text-anchor="middle" font-family="Noto Sans" font-size="24" fill="#cdd6f4">Linux for everyone</text>
+  <circle cx="960" cy="700" r="80" fill="none" stroke="#89b4fa" stroke-width="3"/>
+  <text x="960" y="710" text-anchor="middle" font-family="Noto Sans" font-size="48" fill="#89b4fa">W</text>
+</svg>
+EOF
+
+# Конвертируем SVG в PNG для GRUB (если imagemagick есть)
+if command -v convert >/dev/null 2>&1; then
+    convert /usr/share/grub/themes/windos/background.svg \
+        -resize 1920x1080 \
+        /usr/share/grub/themes/windos/background.png 2>/dev/null || true
+fi
+
+# GRUB конфиг
+cat > /etc/default/grub << 'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=5
+GRUB_DISTRIBUTOR="WindOS"
+GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet splash rd.udev.log_priority=3 vt.global_cursor_default=0"
+GRUB_CMDLINE_LINUX=""
+GRUB_PRELOAD_MODULES="part_gpt part_msdos btrfs"
+GRUB_THEME="/usr/share/grub/themes/windos/theme.txt"
+GRUB_ENABLE_BLSCFG=true
+GRUB_DISABLE_OS_PROBER=false
+GRUB_DISABLE_RECOVERY=true
+GRUB_GFXMODE=auto
+GRUB_GFXPAYLOAD_LINUX=keep
+GRUB_DISABLE_SUBMENU=y
+EOF
+
+# 2. Plymouth тема (boot splash)
+echo "Настройка Plymouth..."
+mkdir -p /usr/share/plymouth/themes/windos
+cat > /usr/share/plymouth/themes/windos/windos.plymouth << 'EOF'
+[Plymouth Theme]
+Name=WindOS
+Description=WindOS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/windos
+ScriptFile=/usr/share/plymouth/themes/windos/windos.script
+EOF
+
+cat > /usr/share/plymouth/themes/windos/windos.script << 'EOF'
+# WindOS Plymouth theme
+Window.SetTitle("WindOS");
+
+background = Image("background.png");
+screen_width = Window.GetWidth();
+screen_height = Window.GetHeight();
+
+# Центрированный логотип
+logo = Image("logo.png");
+logo_x = (screen_width - logo.GetWidth()) / 2;
+logo_y = (screen_height - logo.GetHeight()) / 2 - 50;
+
+sprite = Sprite();
+sprite.SetImage(logo);
+sprite.SetPosition(logo_x, logo_y);
+
+# Текст загрузки
+status_text = "";
+status_sprite = Sprite();
+status_sprite.SetPosition((screen_width - 400) / 2, logo_y + logo.GetHeight() + 30);
+
+fun refresh_callback() {
+    status_sprite.SetImage(Text(status_text, 20, 1, 1, [1.0, 1.0, 1.0]));
+}
+
+fun progress_callback(duration, progress) {
+    status_text = "Starting WindOS...";
+    refresh_callback();
+}
+
+fun quit_callback() {
+    status_text = "Welcome to WindOS";
+    refresh_callback();
+}
+
+Plymouth.SetRefreshFunction(refresh_callback);
+Plymouth.SetBootProgressFunction(progress_callback);
+Plymouth.SetQuitFunction(quit_callback);
+EOF
+
+# Простой логотип для Plymouth
+cat > /usr/share/plymouth/themes/windos/logo.svg << 'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <circle cx="100" cy="100" r="95" fill="#1e1e2e" stroke="#89b4fa" stroke-width="4"/>
+  <text x="100" y="130" text-anchor="middle" font-family="Arial" font-size="100" font-weight="bold" fill="#89b4fa">W</text>
+</svg>
+EOF
+
+cat > /usr/share/plymouth/themes/windos/background.svg << 'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <rect width="1920" height="1080" fill="#11111b"/>
+</svg>
+EOF
+
+if command -v convert >/dev/null 2>&1; then
+    convert /usr/share/plymouth/themes/windos/logo.svg -resize 200x200 /usr/share/plymouth/themes/windos/logo.png 2>/dev/null || true
+    convert /usr/share/plymouth/themes/windos/background.svg -resize 1920x1080 /usr/share/plymouth/themes/windos/background.png 2>/dev/null || true
+fi
+
+# Устанавливаем тему
+plymouth-set-default-theme -R windos 2>/dev/null || true
+
+# 3. LightDM конфиг (greeter)
+echo "Настройка LightDM..."
+mkdir -p /etc/lightdm
+cat > /etc/lightdm/lightdm.conf << 'EOF'
+[LightDM]
+run-directory=/run/lightdm
+minimum-vt=7
+
+[Seat:*]
+greeter-session=lightdm-gtk-greeter
+user-session=cinnamon
+autologin-user=liveuser
+autologin-user-timeout=0
+session-wrapper=/etc/lightdm/Xsession
+greeter-wrapper=/etc/lightdm/Xsession
+xserver-command=X -background black
+
+[VNCServer]
+enabled=false
+
+[XDMCPServer]
+enabled=false
+EOF
+
+cat > /etc/lightdm/lightdm-gtk-greeter.conf << 'EOF'
+[greeter]
+background=/usr/share/backgrounds/windos/windos-login.jpg
+theme-name=Adwaita-dark
+icon-theme-name=Papirus-Dark
+font-name=Noto Sans 10
+xft-antialias=true
+xft-hintstyle=hintslight
+xft-rgba=rgb
+show-indicators=~host;~spacer;~clock;~spacer;~layout;~session;~a11y;~power
+show-clock=true
+clock-format=%H:%M
+keyboard=onboard
+position=center
+panel-position=bottom
+default-user-image=#windos-logo
+user-image=#windos-logo
+EOF
+
+# Фон для логина
+mkdir -p /usr/share/backgrounds/windos
+cat > /usr/share/backgrounds/windos/windos-login.svg << 'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="login-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#1e1e2e"/>
+      <stop offset="100%" style="stop-color:#11111b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#login-bg)"/>
+  <circle cx="960" cy="400" r="100" fill="#1e1e2e" stroke="#89b4fa" stroke-width="3"/>
+  <text x="960" y="435" text-anchor="middle" font-family="Noto Sans" font-size="80" font-weight="bold" fill="#89b4fa">W</text>
+  <text x="960" y="550" text-anchor="middle" font-family="Noto Sans" font-size="32" fill="#cdd6f4">WindOS</text>
+  <text x="960" y="600" text-anchor="middle" font-family="Noto Sans" font-size="16" fill="#6c7086">Linux for everyone</text>
+</svg>
+EOF
+
+if command -v convert >/dev/null 2>&1; then
+    convert /usr/share/backgrounds/windos/windos-login.svg -resize 1920x1080 /usr/share/backgrounds/windos/windos-login.jpg 2>/dev/null || true
+fi
+
+# 4. Cinnamon дефолты (dconf)
+echo "Настройка Cinnamon дефолтов..."
+mkdir -p /etc/dconf/db/local.d
+cat > /etc/dconf/db/local.d/00-windos-defaults << 'EOF'
+# WindOS Cinnamon defaults
+
+[org/cinnamon/desktop/interface]
+gtk-theme='Adwaita-dark'
+icon-theme='Papirus-Dark'
+cursor-theme='Adwaita'
+font-name='Noto Sans 10'
+monospace-font-name='Monospace 10'
+document-font-name='Noto Sans 10'
+enable-animations=true
+toolkit-accessibility=false
+
+[org/cinnamon/desktop/wm/preferences]
+theme='Adwaita-dark'
+titlebar-font='Noto Sans Bold 10'
+button-layout='close,minimize,maximize:'
+focus-mode='click'
+auto-raise=false
+resize-with-right-button=true
+mouse-button-modifier='<Super>'
+
+[org/cinnamon/desktop/background]
+picture-uri='file:///usr/share/backgrounds/windos/windos-wallpaper.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/windos/windos-wallpaper.jpg'
+picture-options='zoom'
+primary-color='#1e1e2e'
+secondary-color='#11111b'
+
+[org/cinnamon/desktop/screensaver]
+picture-uri='file:///usr/share/backgrounds/windos/windos-lockscreen.jpg'
+idle-activation-enabled=true
+lock-enabled=true
+lock-delay=300
+
+[org/cinnamon/panels/default]
+panels=['panel1']
+panel1=bottom,0,100,true,true,48
+
+[org/cinnamon/panels/panel1]
+position=bottom
+size=48
+zone=0
+centered=false
+auto-hide=false
+hide-delay=300
+show-delay=0
+
+[org/cinnamon/applets/panel1:left]
+applets=['menu@cinnamon.org:0', 'show-desktop@cinnamon.org:1', 'grouped-window-list@cinnamon.org:2']
+
+[org/cinnamon/applets/panel1:center]
+applets=[]
+
+[org/cinnamon/applets/panel1:right]
+applets=['keyboard@cinnamon.org:3', 'removable-drives@cinnamon.org:4', 'network@cinnamon.org:5', 'sound@cinnamon.org:6', 'power@cinnamon.org:7', 'calendar@cinnamon.org:8', 'systray@cinnamon.org:9']
+
+# Меню в стиле Win
+[org/cinnamon/menu]
+menu-icon='/usr/share/icons/windos/windos-logo.svg'
+favorites=['firefox.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'cinnamon-settings.desktop']
+
+# Эффекты
+[org/cinnamon/muffin]
+overlay-key='<Super>'
+compositing=true
+
+# Nemo (файловый менеджер)
+[org/nemo/preferences]
+default-folder-viewer='icon-view'
+show-hidden-files=false
+show-desktop-icons=true
+desktop-font='Noto Sans 10'
+home-viewer='icon-view'
+sidebar-width=200
+zoom-level='standard'
+
+# Терминал
+[org/gnome/terminal/legacy/profiles:/:b1dcc9dd-5262-4d8d-a863-c897e6d979b9]
+visible-name='WindOS Terminal'
+background-color='#1e1e2e'
+foreground-color='#cdd6f4'
+palette=['#1e1e2e', '#f38ba8', '#a6e3a1', '#f9e2af', '#89b4fa', '#f5c2e7', '#94e2d5', '#bac2de', '#6c7086', '#f38ba8', '#a6e3a1', '#f9e2af', '#89b4fa', '#f5c2e7', '#94e2d5', '#cdd6f4']
+use-theme-colors=false
+use-theme-background=false
+cursor-colors-set=true
+cursor-foreground-color='#1e1e2e'
+cursor-background-color='#f5e0dc'
+font='Monospace 11'
+scrollback-unlimited=true
+scroll-on-output=false
+scroll-on-keystroke=true
+EOF
+
+# Компилируем dconf
+dconf compile /etc/dconf/db/local < /etc/dconf/db/local.d/00-windos-defaults 2>/dev/null || true
+
+# 5. Wallpaper
+mkdir -p /usr/share/backgrounds/windos
+cat > /usr/share/backgrounds/windos/windos-wallpaper.svg << 'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="wp" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1e1e2e"/>
+      <stop offset="30%" style="stop-color:#181825"/>
+      <stop offset="70%" style="stop-color:#1a1a2e"/>
+      <stop offset="100%" style="stop-color:#11111b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#wp)"/>
+  <!-- Тонкие декоративные линии -->
+  <g stroke="#313244" stroke-width="1" opacity="0.5">
+    <line x1="0" y1="360" x2="1920" y2="360"/>
+    <line x1="0" y1="720" x2="1920" y2="720"/>
+    <line x1="640" y1="0" x2="640" y2="1080"/>
+    <line x1="1280" y1="0" x2="1280" y2="1080"/>
+  </g>
+  <!-- Логотип в центре -->
+  <circle cx="960" cy="540" r="120" fill="none" stroke="#89b4fa" stroke-width="2" opacity="0.3"/>
+  <text x="960" y="555" text-anchor="middle" font-family="Noto Sans" font-size="100" font-weight="bold" fill="#89b4fa" opacity="0.2">W</text>
+</svg>
+EOF
+
+cat > /usr/share/backgrounds/windos/windos-lockscreen.svg << 'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <rect width="1920" height="1080" fill="#11111b"/>
+  <circle cx="960" cy="450" r="80" fill="#1e1e2e" stroke="#89b4fa" stroke-width="3"/>
+  <text x="960" y="480" text-anchor="middle" font-family="Noto Sans" font-size="64" font-weight="bold" fill="#89b4fa">W</text>
+  <text x="960" y="600" text-anchor="middle" font-family="Noto Sans" font-size="24" fill="#cdd6f4">WindOS</text>
+</svg>
+EOF
+
+if command -v convert >/dev/null 2>&1; then
+    convert /usr/share/backgrounds/windos/windos-wallpaper.svg -resize 1920x1080 /usr/share/backgrounds/windos/windos-wallpaper.jpg 2>/dev/null || true
+    convert /usr/share/backgrounds/windos/windos-lockscreen.svg -resize 1920x1080 /usr/share/backgrounds/windos/windos-lockscreen.jpg 2>/dev/null || true
+fi
+
+# 6. Calamares конфиг (инсталлятор)
+echo "Настройка Calamares..."
+mkdir -p /etc/calamares/modules
+cat > /etc/calamares/settings.conf << 'EOF'
+# WindOS Calamares settings
+branding: "windos"
+windowExpanding: true
+windowWidth: 800
+windowHeight: 600
+sidebar: true
+debugMode: false
+nextButton: "Next"
+backButton: "Back"
+skipButton: "Skip"
+doneButton: "Done"
+EOF
+
+cat > /etc/calamares/branding/windos/branding.desc << 'EOF'
+componentName: "windos"
+version: "1.0"
+license: "GPL3"
+welcomeExpanding: true
+windowExpanding: true
+windowWidth: 800
+windowHeight: 600
+title: "Welcome to WindOS Installer"
+windowIcon: "windos-logo.svg"
+productName: "WindOS"
+shortVersion: "1.0"
+version: "1.0 (Codename: Breeze)"
+productIcon: "windos-logo.svg"
+logo: "windos-logo.svg"
+showKeyboardLayout: true
+showLanguage: true
+showReleaseNotes: false
+EOF
+
+mkdir -p /etc/calamares/branding/windos
+cp /usr/share/grub/themes/windos/background.svg /etc/calamares/branding/windos/windos-logo.svg 2>/dev/null || true
+
+# Модули Calamares
+cat > /etc/calamares/modules/welcome.conf << 'EOF'
+module: "welcome"
+welcome:
+  - label: "Welcome to WindOS"
+    description: "This installer will guide you through the installation of WindOS on your computer."
+    image: "windos-logo.svg"
+EOF
+
+cat > /etc/calamares/modules/locale.conf << 'EOF'
+module: "locale"
+locale:
+  default: "en_US.UTF-8"
+  available:
+    - "en_US.UTF-8"
+    - "ru_RU.UTF-8"
+EOF
+
+cat > /etc/calamares/modules/keyboard.conf << 'EOF'
+module: "keyboard"
+keyboard:
+  default: "us"
+  available:
+    - "us"
+    - "ru"
+EOF
+
+cat > /etc/calamares/modules/partition.conf << 'EOF'
+module: "partition"
+partition:
+  filesystem: "btrfs"
+  mountPoint: "/"
+  minimumSize: 20GiB
+  recommendedSize: 50GiB
+  swapSize: "ram"
+  swapFile: true
+  btrfsSubvolumes:
+    - name: "@"
+      mountpoint: "/"
+    - name: "@home"
+      mountpoint: "/home"
+    - name: "@var_log"
+      mountpoint: "/var/log"
+    - name: "@var_cache"
+      mountpoint: "/var/cache"
+    - name: "@snapshots"
+      mountpoint: "/.snapshots"
+EOF
+
+cat > /etc/calamares/modules/users.conf << 'EOF'
+module: "users"
+users:
+  defaultGroups: "wheel,video,audio,optical,storage,network,lp,scanner,power"
+  autologinGroup: "autologin"
+  sudoersGroup: "wheel"
+  setRootPassword: true
+  avatar: "windos-logo.svg"
+EOF
+
+cat > /etc/calamares/modules/mount.conf << 'EOF'
+module: "mount"
+mount:
+  partitions:
+    - mountPoint: "/"
+      filesystem: "btrfs"
+      options: "defaults,noatime,compress=zstd:1,subvol=@"
+    - mountPoint: "/home"
+      filesystem: "btrfs"
+      options: "defaults,noatime,compress=zstd:1,subvol=@home"
+    - mountPoint: "/var/log"
+      filesystem: "btrfs"
+      options: "defaults,noatime,compress=zstd:1,subvol=@var_log"
+    - mountPoint: "/var/cache"
+      filesystem: "btrfs"
+      options: "defaults,noatime,compress=zstd:1,subvol=@var_cache"
+    - mountPoint: "/.snapshots"
+      filesystem: "btrfs"
+      options: "defaults,noatime,compress=zstd:1,subvol=@snapshots"
+EOF
+
+cat > /etc/calamares/modules/bootloader.conf << 'EOF'
+module: "bootloader"
+bootloader:
+  grub: true
+  efi: true
+  timeout: 5
+  kernelOptions: "loglevel=3 quiet splash rd.udev.log_priority=3 vt.global_cursor_default=0"
+  theme: "/usr/share/grub/themes/windos/theme.txt"
+EOF
+
+cat > /etc/calamares/modules/displaymanager.conf << 'EOF'
+module: "displaymanager"
+displaymanager:
+  default: "lightdm"
+EOF
+
+cat > /etc/calamares/modules/services.conf << 'EOF'
+module: "services"
+services:
+  enable:
+    - "NetworkManager"
+    - "lightdm"
+    - "bluetooth"
+    - "cups"
+    - "systemd-timesyncd"
+    - "systemd-resolved"
+    - "fstrim.timer"
+    - "grub-btrfs.path"
+    - "snapper-timeline.timer"
+    - "snapper-cleanup.timer"
+  disable: []
+EOF
+
+cat > /etc/calamares/modules/packages.conf << 'EOF'
+module: "packages"
+packages:
+  remove:
+    - "calamares"
+    - "calamares-utils"
+    - "virtualbox-guest-utils"
+    - "open-vm-tools"
+EOF
+
+cat > /etc/calamares/modules/finished.conf << 'EOF'
+module: "finished"
+finished:
+  showSummary: true
+  restartNow: true
+  restartLater: false
+  message: "WindOS has been successfully installed! Enjoy your new system."
+EOF
+
+# 7. Snapper конфиг для btrfs снапшотов
+echo "Настройка Snapper..."
+mkdir -p /etc/snapper/configs
+cat > /etc/snapper/configs/root << 'EOF'
+SUBVOLUME="/"
+FSTYPE="btrfs"
+QGROUP=""
+
+ALLOW_USERS=""
+ALLOW_GROUPS="wheel"
+
+SYNC_ACL="no"
+
+BACKGROUND_COMPARISON="yes"
+
+NUMBER_CLEANUP="yes"
+NUMBER_MIN_AGE="1800"
+NUMBER_LIMIT="50"
+NUMBER_LIMIT_IMPORTANT="10"
+
+TIMELINE_CREATE="yes"
+TIMELINE_CLEANUP="yes"
+TIMELINE_MIN_AGE="1800"
+TIMELINE_LIMIT_HOURLY="10"
+TIMELINE_LIMIT_DAILY="10"
+TIMELINE_LIMIT_WEEKLY="0"
+TIMELINE_LIMIT_MONTHLY="10"
+TIMELINE_LIMIT_YEARLY="10"
+
+EMPTY_PRE_POST_CLEANUP="yes"
+EMPTY_PRE_POST_MIN_AGE="1800"
+EOF
+
+# 8. Grub-btrfs конфиг (авто-добавление снапшотов в GRUB)
+mkdir -p /etc/default
+cat > /etc/default/grub-btrfs << 'EOF'
+GRUB_BTRFS_SUBMENUNAME="WindOS Snapshots"
+GRUB_BTRFS_SHOW_SNAPSHOTS_FOUND="true"
+GRUB_BTRFS_GRUB_DIRNAME="/boot/grub"
+GRUB_BTRFS_MKCONFIG="/usr/bin/grub-mkconfig -o /boot/grub/grub.cfg"
+EOF
+
+# 9. Timeshift-autosnap (снапшоты перед pacman)
+mkdir -p /etc/timeshift-autosnap
+cat > /etc/timeshift-autosnap/timeshift-autosnap.conf << 'EOF'
+# WindOS timeshift-autosnap config
+createSnapshotBeforeUpdate=true
+deleteSnapshotsAfterUpdate=false
+keepSnapshots=5
+snapshotBoot=true
+snapshotDescription="WindOS: pre-update snapshot"
+grubMenuEntry="WindOS Snapshots"
+EOF
+
+# 10. Polkit правила (wheel = админы без пароля для системных действий)
+mkdir -p /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/50-wheel-group.rules << 'EOF'
+polkit.addRule(function(action, subject) {
+    if (subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});
+EOF
+
+# 11. MIME дефолты
+mkdir -p /usr/share/applications
+cat > /usr/share/applications/mimeinfo.cache << 'EOF'
+[MIME Cache]
+text/plain=org.gnome.gedit.desktop;org.xfce.mousepad.desktop;
+inode/directory=org.gnome.Nautilus.desktop;
+x-scheme-handler/http=firefox.desktop;
+x-scheme-handler=https=firefox.desktop;
+x-scheme-handler/ftp=firefox.desktop;
+EOF
+
+# 12. /etc/os-release для WindOS
+cat > /etc/os-release << 'EOF'
+NAME="WindOS"
+PRETTY_NAME="WindOS 1.0 (Breeze)"
+ID=windos
+ID_LIKE=arch
+VERSION="1.0"
+VERSION_ID="1.0"
+VERSION_CODENAME="Breeze"
+BUILD_ID=$(date +%Y%m%d)
+HOME_URL="https://windos.example.com"
+SUPPORT_URL="https://github.com/windos/windos/issues"
+BUG_REPORT_URL="https://github.com/windos/windos/issues"
+PRIVACY_POLICY_URL="https://windos.example.com/privacy"
+LOGO=windos
+ANSI_COLOR="38;2;137;180;250"
+EOF
+
+# 13. /etc/issue для консоли
+cat > /etc/issue << 'EOF'
+WindOS 1.0 (Breeze) \n \l
+EOF
+
+# 14. Модули ядра для загрузки
+mkdir -p /etc/modules-load.d
+cat > /etc/modules-load.d/windos.conf << 'EOF'
+# WindOS kernel modules
+btrfs
+zstd
+EOF
+
+# 15. Sysctl настройки
+mkdir -p /etc/sysctl.d
+cat > /etc/sysctl.d/99-windos.conf << 'EOF'
+# WindOS sysctl tweaks
+vm.swappiness=10
+vm.vfs_cache_pressure=50
+vm.dirty_background_ratio=5
+vm.dirty_ratio=10
+fs.inotify.max_user_watches=524288
+fs.inotify.max_user_instances=1024
+net.core.netdev_max_backlog=16384
+net.core.somaxconn=8192
+net.ipv4.tcp_fastopen=3
+net.ipv4.tcp_mtu_probing=1
+EOF
+
+# 16. Pacman hooks для автоматизации
+mkdir -p /etc/pacman.d/hooks
+cat > /etc/pacman.d/hooks/99-grub-btrfs.hook << 'EOF'
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = linux
+Target = linux-lts
+Target = grub
+
+[Action]
+Description = Updating GRUB-BTRFS menu...
+When = PostTransaction
+Exec = /usr/bin/grub-btrfs --syslog
+EOF
+
+cat > /etc/pacman.d/hooks/99-timeshift-autosnap.hook << 'EOF'
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Creating Timeshift snapshot before update...
+When = PreTransaction
+Exec = /usr/bin/timeshift-autosnap --skip-rsync --no-tags --scripted
+EOF
+
+# 17. Рефлектор (быстрые зеркала)
+mkdir -p /etc/xdg/reflector
+cat > /etc/xdg/reflector/reflector.conf << 'EOF'
+--country Russia,Germany,France,Netherlands
+--protocol https
+--latest 20
+--sort rate
+--save /etc/pacman.d/mirrorlist
+EOF
+
+# Включаем reflector timer
+systemctl enable reflector.timer 2>/dev/null || true
+
+# 18. Создаём логотип для иконок
+mkdir -p /usr/share/icons/windos
+cat > /usr/share/icons/windos/windos-logo.svg << 'EOF'
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#89b4fa"/>
+      <stop offset="100%" style="stop-color:#74c7ec"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="url(#logoGrad)"/>
+  <text x="32" y="42" text-anchor="middle" font-family="Arial" font-size="36" font-weight="bold" fill="#1e1e2e">W</text>
+</svg>
+EOF
+
+# 19. Обновляем базы данных
+echo "Обновление баз данных..."
+update-desktop-database /usr/share/applications 2>/dev/null || true
+update-mime-database /usr/share/mime 2>/dev/null || true
+gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
+gtk-update-icon-cache -f /usr/share/icons/Papirus-Dark 2>/dev/null || true
+gtk-update-icon-cache -f /usr/share/icons/windos 2>/dev/null || true
+
+# 20. Настраиваем sudo для wheel
+sed -i 's/^# %wheel ALL=(ALL:ALL) NOPASSWD: ALL/%wheel ALL=(ALL:ALL) NOPASSWD: ALL/' /etc/sudoers
+
+# 21. Локали
+echo "en_US.UTF-8 UTF-8" > /etc/locale.gen
+echo "ru_RU.UTF-8 UTF-8" >> /etc/locale.gen
+locale-gen
+
+# 22. Инициализация initramfs (после хуков)
+mkinitcpio -P 2>/dev/null || true
+
+# 23. GRUB установка (для ISO)
+grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
+
+echo "=== WindOS пост-установка завершена ==="

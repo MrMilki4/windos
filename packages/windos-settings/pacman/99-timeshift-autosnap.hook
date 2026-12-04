@@ -1,0 +1,13 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Creating Timeshift snapshot before system change...
+When = PreTransaction
+Exec = /usr/bin/timeshift-autosnap --skip-rsync --no-tags --scripted --snapshot-device "*"
+Depends = timeshift-autosnap
+AbortOnFail

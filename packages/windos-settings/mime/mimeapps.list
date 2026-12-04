@@ -1,0 +1,102 @@
+[Default Applications]
+# Text
+text/plain=org.gnome.TextEditor.desktop
+text/x-script=org.gnome.TextEditor.desktop
+text/x-python=org.gnome.TextEditor.desktop
+text/x-shellscript=org.gnome.TextEditor.desktop
+text/x-c=org.gnome.TextEditor.desktop
+text/x-cpp=org.gnome.TextEditor.desktop
+text/x-java=org.gnome.TextEditor.desktop
+text/x-javascript=org.gnome.TextEditor.desktop
+text/x-typescript=org.gnome.TextEditor.desktop
+text/html=firefox.desktop
+text/xml=org.gnome.TextEditor.desktop
+text/css=org.gnome.TextEditor.desktop
+text/csv=org.gnome.TextEditor.desktop
+text/markdown=org.gnome.TextEditor.desktop
+text/x-rst=org.gnome.TextEditor.desktop
+
+# Images
+image/png=org.gnome.Eog.desktop
+image/jpeg=org.gnome.Eog.desktop
+image/gif=org.gnome.Eog.desktop
+image/bmp=org.gnome.Eog.desktop
+image/tiff=org.gnome.Eog.desktop
+image/webp=org.gnome.Eog.desktop
+image/svg+xml=org.gnome.Eog.desktop
+image/x-ico=org.gnome.Eog.desktop
+
+# Video
+video/mp4=org.gnome.Totem.desktop
+video/x-matroska=org.gnome.Totem.desktop
+video/webm=org.gnome.Totem.desktop
+video/x-msvideo=org.gnome.Totem.desktop
+video/quicktime=org.gnome.Totem.desktop
+video/x-flv=org.gnome.Totem.desktop
+
+# Audio
+audio/mpeg=org.gnome.Totem.desktop
+audio/ogg=org.gnome.Totem.desktop
+audio/flac=org.gnome.Totem.desktop
+audio/wav=org.gnome.Totem.desktop
+audio/x-ms-wma=org.gnome.Totem.desktop
+
+# Archives
+application/zip=org.gnome.FileRoller.desktop
+application/x-tar=org.gnome.FileRoller.desktop
+application/x-rar=org.gnome.FileRoller.desktop
+application/x-7z-compressed=org.gnome.FileRoller.desktop
+application/gzip=org.gnome.FileRoller.desktop
+application/x-bzip2=org.gnome.FileRoller.desktop
+application/x-xz=org.gnome.FileRoller.desktop
+
+# Documents
+application/pdf=org.gnome.Evince.desktop
+application/epub+zip=org.gnome.Evince.desktop
+application/x-fictionbook+xml=org.gnome.Evince.desktop
+application/msword=libreoffice-writer.desktop
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=libreoffice-writer.desktop
+application/vnd.ms-excel=libreoffice-calc.desktop
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=libreoffice-calc.desktop
+application/vnd.ms-powerpoint=libreoffice-impress.desktop
+application/vnd.openxmlformats-officedocument.presentationml.presentation=libreoffice-impress.desktop
+application/vnd.oasis.opendocument.text=libreoffice-writer.desktop
+application/vnd.oasis.opendocument.spreadsheet=libreoffice-calc.desktop
+application/vnd.oasis.opendocument.presentation=libreoffice-impress.desktop
+
+# Code
+application/json=org.gnome.TextEditor.desktop
+application/x-yaml=org.gnome.TextEditor.desktop
+application/xml=org.gnome.TextEditor.desktop
+
+# Web
+x-scheme-handler/http=firefox.desktop
+x-scheme-handler=https=firefox.desktop
+x-scheme-handler/ftp=firefox.desktop
+x-scheme-handler/chrome=firefox.desktop
+x-scheme-handler/mailto=thunderbird.desktop
+
+# System
+inode/directory=org.gnome.Nautilus.desktop
+inode/mount-point=org.gnome.Nautilus.desktop
+
+[Added Associations]
+text/plain=org.gnome.TextEditor.desktop;org.gnome.gedit.desktop;
+text/x-script=org.gnome.TextEditor.desktop;
+text/x-python=org.gnome.TextEditor.desktop;
+text/x-shellscript=org.gnome.TextEditor.desktop;
+text/x-c=org.gnome.TextEditor.desktop;
+text/x-cpp=org.gnome.TextEditor.desktop;
+text/x-java=org.gnome.TextEditor.desktop;
+text/x-javascript=org.gnome.TextEditor.desktop;
+text/x-typescript=org.gnome.TextEditor.desktop;
+text/html=firefox.desktop;org.gnome.TextEditor.desktop;
+image/png=org.gnome.Eog.desktop;org.gnome.gthumb.desktop;
+image/jpeg=org.gnome.Eog.desktop;org.gnome.gthumb.desktop;
+video/mp4=org.gnome.Totem.desktop;vlc.desktop;
+audio/mpeg=org.gnome.Totem.desktop;vlc.desktop;
+application/pdf=org.gnome.Evince.desktop;org.gnome.Evince.desktop;
+x-scheme-handler/http=firefox.desktop;thunderbird.desktop;
+x-scheme-handler/https=firefox.desktop;
+x-scheme-handler/mailto=thunderbird.desktop;
+inode/directory=org.gnome.Nautilus.desktop;org.gnome.Nautilus.desktop;

@@ -1,0 +1,16 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = linux
+Target = linux-lts
+Target = linux-zen
+Target = linux-hardened
+Target = mkinitcpio
+Target = systemd
+
+[Action]
+Description = Regenerating initramfs...
+When = PostTransaction
+Exec = /usr/bin/mkinitcpio -P
+Depends = mkinitcpio

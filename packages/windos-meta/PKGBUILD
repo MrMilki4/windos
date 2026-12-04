@@ -1,0 +1,253 @@
+# Maintainer: WindOS Team <team@windos.example.com>
+pkgname=windos-meta
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="WindOS Meta Package - pulls all WindOS components"
+arch=('any')
+url="https://github.com/windos/windos"
+license=('GPL3')
+depends=(
+    # Core WindOS packages
+    'windos-branding'
+    'windos-installer'
+    'windos-settings'
+
+    # Base system
+    'base'
+    'base-devel'
+    'linux'
+    'linux-firmware'
+    'linux-headers'
+    'linux-lts'
+    'linux-lts-headers'
+
+    # Bootloader
+    'grub'
+    'efibootmgr'
+    'os-prober'
+    'grub-btrfs'
+
+    # Filesystem tools
+    'btrfs-progs'
+    'dosfstools'
+    'e2fsprogs'
+    'exfatprogs'
+    'f2fs-tools'
+    'jfsutils'
+    'nilfs-utils'
+    'reiserfsprogs'
+    'xfsprogs'
+
+    # Network
+    'networkmanager'
+    'network-manager-applet'
+    'bluez'
+    'bluez-utils'
+    'blueman'
+
+    # Audio
+    'pipewire'
+    'pipewire-pulse'
+    'pipewire-alsa'
+    'pipewire-jack'
+    'wireplumber'
+    'pavucontrol'
+
+    # Desktop Environment (Cinnamon)
+    'cinnamon'
+    'cinnamon-translations'
+    'nemo'
+    'nemo-fileroller'
+    'nemo-preview'
+    'nemo-share'
+    'cinnamon-control-center'
+    'cinnamon-screensaver'
+    'cinnamon-session'
+    'cinnamon-settings-daemon'
+    'muffin'
+
+    # Display Manager
+    'lightdm'
+    'lightdm-gtk-greeter'
+    'lightdm-gtk-greeter-settings'
+
+    # Boot splash
+    'plymouth'
+
+    # Applications
+    'firefox'
+    'thunderbird'
+    'org.gnome.TextEditor'
+    'org.gnome.Nautilus'
+    'org.gnome.Terminal'
+    'org.gnome.Eog'
+    'org.gnome.Totem'
+    'org.gnome.Evince'
+    'org.gnome.FileRoller'
+    'org.gnome.Calculator'
+    'org.gnome.Calendar'
+    'org.gnome.Contacts'
+    'org.gnome.Weather'
+    'org.gnome.Maps'
+    'org.gnome.SystemMonitor'
+    'org.gnome.DiskUtility'
+    'org.gnome.FontViewer'
+    'org.gnome.Screenshot'
+    'org.gnome.Characters'
+    'org.gnome.Logs'
+    'org.gnome.Clocks'
+
+    # System Tools
+    'gnome-system-monitor'
+    'baobab'
+    'gnome-disk-utility'
+    'gnome-firmware'
+    'gnome-logs'
+    'gnome-software'
+    'gnome-software-packagekit-plugin'
+
+    # Printing
+    'cups'
+    'cups-pdf'
+    'system-config-printer'
+    'simple-scan'
+
+    # Snapshots
+    'timeshift'
+    'timeshift-autosnap'
+    'snapper'
+
+    # Fonts
+    'noto-fonts'
+    'noto-fonts-cjk'
+    'noto-fonts-emoji'
+    'ttf-liberation'
+    'ttf-dejavu'
+    'adwaita-fonts'
+    'cantarell-fonts'
+
+    # Icons & Themes
+    'adwaita-icon-theme'
+    'breeze-icons'
+    'papirus-icon-theme'
+    'adwaita-qt5'
+    'adwaita-qt6'
+
+    # Utilities
+    'vim'
+    'nano'
+    'sudo'
+    'polkit'
+    'gvfs'
+    'gvfs-mtp'
+    'gvfs-nfs'
+    'gvfs-smb'
+    'gvfs-afc'
+    'gvfs-gphoto2'
+    'gtk3'
+    'gtk4'
+    'libadwaita'
+
+    # Arch specific
+    'archlinux-keyring'
+    'pacman-contrib'
+    'reflector'
+    'pkgfile'
+    'mlocate'
+    'man-db'
+    'man-pages'
+    'texinfo'
+    'which'
+
+    # AUR Helper
+    'yay'
+
+    # Virtualization guest tools
+    'virtualbox-guest-utils'
+    'open-vm-tools'
+    'qemu-guest-agent'
+    'spice-vdagent'
+
+    # Hardware
+    'intel-ucode'
+    'amd-ucode'
+    'mesa'
+    'vulkan-icd-loader'
+    'vulkan-tools'
+    'libva-mesa-driver'
+    'mesa-vdpau'
+    'vulkan-radeon'
+    'vulkan-intel'
+
+    # Development (optional but useful)
+    'git'
+    'python'
+    'python-pip'
+    'nodejs'
+    'npm'
+    'rustup'
+    'go'
+    'jdk-openjdk'
+    'docker'
+    'docker-compose'
+
+    # Security
+    'fwupd'
+    'gnupg'
+    'pinentry'
+    'seahorse'
+)
+optdepends=(
+    'libreoffice-fresh: Office suite'
+    'vlc: Media player'
+    'gimp: Image editor'
+    'inkscape: Vector graphics'
+    'obs-studio: Screen recording'
+    'steam: Gaming platform'
+    'heroic-games-launcher: Epic/GOG games'
+    'lutris: Game manager'
+    'protonup-qt: Proton manager'
+    'bottles: Windows apps'
+    'flatpak: Flatpak support'
+    'flathub: Flathub repository'
+    'distrobox: Container manager'
+    'podman: Rootless containers'
+    'virt-manager: VM manager'
+    'gnome-boxes: Simple VMs'
+)
+install=windos-meta.install
+
+package() {
+    # Meta package - no files to install
+    # Dependencies do all the work
+    install -dm755 "$pkgdir/usr/share/windos"
+    cat > "$pkgdir/usr/share/windos/meta-info.json" << EOF
+{
+    "name": "windos-meta",
+    "version": "$pkgver",
+    "description": "WindOS Meta Package",
+    "components": [
+        "windos-branding",
+        "windos-installer",
+        "windos-settings"
+    ],
+    "website": "https://windos.example.com"
+}
+EOF
+}
+
+cat > windos-meta.install << 'INSTALL_EOF'
+post_install() {
+    echo "WindOS Meta Package installed successfully!"
+    echo "This package ensures all WindOS components are installed."
+    echo ""
+    echo "To verify installation, run:"
+    echo "  pacman -Q windos-branding windos-installer windos-settings"
+    echo ""
+    echo "Welcome to WindOS!"
+}
+
+post_upgrade() {
+    post_install
+}
+INSTALL_EOF

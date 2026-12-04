@@ -1,0 +1,18 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = fontconfig
+Target = noto-fonts
+Target = noto-fonts-cjk
+Target = noto-fonts-emoji
+Target = ttf-liberation
+Target = ttf-dejavu
+Target = ttf-*
+
+[Action]
+Description = Updating font cache...
+When = PostTransaction
+Exec = /usr/bin/fc-cache -f
+Depends = fontconfig

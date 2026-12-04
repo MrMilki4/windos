@@ -1,0 +1,112 @@
+componentName: "windos"
+version: "1.0"
+license: "GPL3"
+welcomeExpanding: true
+windowExpanding: true
+windowWidth: 900
+windowHeight: 650
+title: "Welcome to WindOS Installer"
+windowIcon: "windos-logo.svg"
+productName: "WindOS"
+shortVersion: "1.0"
+version: "1.0 (Codename: Breeze)"
+productIcon: "windos-logo.svg"
+logo: "windos-logo.svg"
+showKeyboardLayout: true
+showLanguage: true
+showReleaseNotes: false
+
+# Sidebar
+sidebarBackground: "sidebar-bg.svg"
+sidebarWelcomeText: |
+  <h2>Welcome to WindOS Installer</h2>
+  <p>This installer will guide you through the installation of <b>WindOS</b> on your computer.</p>
+  <p>WindOS is a modern Linux distribution based on Arch Linux, featuring the Cinnamon desktop environment, btrfs filesystem with snapshots, and a Windows-like user experience.</p>
+  <p>Please select your language and keyboard layout, then click <b>Next</b> to continue.</p>
+
+# Window
+windowBackground: "window-bg.svg"
+windowTitle: "WindOS Installer"
+
+# Progress
+progressBackground: "progress-bg.svg"
+progressBarBackground: "#313244"
+progressBarColor: "#89b4fa"
+progressBarBorder: "#45475a"
+progressTextColor: "#cdd6f4"
+progressFont: "Noto Sans 11"
+
+# Buttons
+buttonBackground: "#1e1e2e"
+buttonHoverBackground: "#313244"
+buttonPressedBackground: "#45475a"
+buttonTextColor: "#cdd6f4"
+buttonFont: "Noto Sans 11"
+buttonBorderRadius: 6
+buttonPadding: "10 20"
+buttonMinWidth: 100
+
+# Labels
+labelColor: "#cdd6f4"
+labelFont: "Noto Sans 11"
+
+# Combo boxes
+comboboxBackground: "#181825"
+comboboxTextColor: "#cdd6f4"
+comboboxBorderColor: "#313244"
+comboboxHoverBorderColor: "#89b4fa"
+comboboxFont: "Noto Sans 11"
+
+# Check boxes
+checkboxIndicatorColor: "#89b4fa"
+checkboxBackground: "#1e1e2e"
+checkboxBorderColor: "#313244"
+
+# Radio buttons
+radioIndicatorColor: "#89b4fa"
+radioBackground: "#1e1e2e"
+radioBorderColor: "#313244"
+
+# Spin boxes
+spinboxBackground: "#181825"
+spinboxTextColor: "#cdd6f4"
+spinboxBorderColor: "#313244"
+spinboxHoverBorderColor: "#89b4fa"
+
+# Sliders
+sliderGrooveColor: "#313244"
+sliderHandleColor: "#89b4fa"
+sliderHandleHoverColor: "#74c7ec"
+
+# Progress bar
+progressbarBackground: "#313244"
+progressbarChunkColor: "#89b4fa"
+progressbarBorderRadius: 4
+
+# List views
+listviewBackground: "#181825"
+listviewAlternateBackground: "#1e1e2e"
+listviewTextColor: "#cdd6f4"
+listviewSelectionColor: "#89b4fa"
+listviewSelectionTextColor: "#1e1e2e"
+listviewHoverColor: "#313244"
+listviewBorderColor: "#313244"
+
+# Tree views
+treeviewBackground: "#181825"
+treeviewAlternateBackground: "#1e1e2e"
+treeviewTextColor: "#cdd6f4"
+treeviewSelectionColor: "#89b4fa"
+treeviewSelectionTextColor: "#1e1e2e"
+treeviewHoverColor: "#313244"
+treeviewBorderColor: "#313244"
+
+# Headers
+headerBackground: "#1e1e2e"
+headerTextColor: "#cdd6f4"
+headerFont: "Noto Sans Bold 12"
+
+# Tooltips
+tooltipBackground: "#1e1e2e"
+tooltipTextColor: "#cdd6f4"
+tooltipBorderColor: "#313244"

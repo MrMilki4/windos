@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="spinGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#89b4fa;stop-opacity:1"/>
+      <stop offset="50%" style="stop-color:#74c7ec;stop-opacity:0.7"/>
+      <stop offset="100%" style="stop-color:#94e2d5;stop-opacity:0"/>
+    </linearGradient>
+  </defs>
+  <!-- Spinner ring -->
+  <circle cx="32" cy="32" r="28" fill="none" stroke="url(#spinGrad)" stroke-width="4" stroke-linecap="round" stroke-dasharray="90 80"/>
+  <!-- Inner dot -->
+  <circle cx="32" cy="32" r="6" fill="#89b4fa" opacity="0.8"/>
+</svg>
