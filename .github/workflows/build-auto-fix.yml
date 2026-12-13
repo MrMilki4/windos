@@ -376,7 +376,7 @@ jobs:
             esac
           done
           pipx ensurepath
-          export PATH="/root/.local/bin:$PATH"
+          export PATH="/root/.local/bin:/github/home/.local/bin:$PATH"
           pipx install --force git+https://github.com/systemd/mkosi.git
           mkosi --version
           VERSION=$(mkosi --version | head -1 | grep -oE '[0-9]+' | head -1)
