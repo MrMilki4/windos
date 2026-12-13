@@ -376,6 +376,7 @@ jobs:
             esac
           done
           pipx ensurepath
+          export PATH="/root/.local/bin:/github/home/.local/bin:$PATH"
           echo "/root/.local/bin" >> $GITHUB_PATH
           echo "/github/home/.local/bin" >> $GITHUB_PATH
           pipx install --force git+https://github.com/systemd/mkosi.git
