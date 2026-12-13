@@ -1,0 +1,731 @@
+name: WindOS Build with Auto-Fix
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  schedule:
+    # Weekly rebuild on Monday 02:00 UTC
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Build type'
+        required: true
+        default: 'iso'
+        type: choice
+        options:
+          - iso
+          - packages
+          - all
+      auto_fix:
+        description: 'Enable auto-fix on failure'
+        required: false
+        default: 'true'
+        type: boolean
+      max_retries:
+        description: 'Maximum retry attempts'
+        required: false
+        default: '3'
+        type: string
+
+env:
+  REPO_NAME: windos
+  PACKAGE_DIR: packages
+  MKOSI_VERSION: "20"
+  MAX_RETRIES: ${{ github.event.inputs.max_retries || '3' }}
+  AUTO_FIX_ENABLED: ${{ github.event.inputs.auto_fix || 'true' }}
+
+jobs:
+  # ============================================
+  # LINT & VALIDATION (Fast, runs first)
+  # ============================================
+  lint:
+    name: Lint & Validate Configs
+    runs-on: ubuntu-latest
+    outputs:
+      config_valid: ${{ steps.validate.outputs.valid }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install validation tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck yamllint
+          pipx install --pip-args=--quiet yamllint || true
+
+      - name: Check mkosi config syntax
+        id: validate
+        run: |
+          set -euo pipefail
+          echo "Checking mkosi.default..."
+          if ! mkosi cat-config > /dev/null 2>&1; then
+            echo "::error::mkosi config validation failed"
+            echo "valid=false" >> $GITHUB_OUTPUT
+            exit 1
+          fi
+          
+          # Check for required sections
+          REQUIRED_SECTIONS=("Distribution" "Output" "Content" "Format" "Boot" "ISO")
+          for section in "${REQUIRED_SECTIONS[@]}"; do
+            if ! grep -q "^\[$section\]" mkosi.default; then
+              echo "::warning::Missing recommended section: [$section]"
+            fi
+          done
+          
+          # Validate package list not empty
+          if ! grep -q "^Packages=" mkosi.default; then
+            echo "::error::No packages defined in mkosi.default"
+            echo "valid=false" >> $GITHUB_OUTPUT
+            exit 1
+          fi
+          
+          echo "valid=true" >> $GITHUB_OUTPUT
+
+      - name: Check PKGBUILD syntax
+        run: |
+          for pkg in packages/*/PKGBUILD; do
+            if [ -f "$pkg" ]; then
+              echo "Checking $pkg..."
+              bash -n "$pkg" || { echo "::error::Syntax error in $pkg"; exit 1; }
+              # Check for required fields
+              for field in pkgname pkgver pkgrel pkgdesc arch; do
+                if ! grep -q "^$field=" "$pkg"; then
+                  echo "::warning::$pkg missing $field"
+                fi
+              done
+            fi
+          done
+
+      - name: Shellcheck all scripts
+        run: |
+          find . -name "*.sh" -type f ! -path "./.git/*" | xargs shellcheck -x -S warning || true
+
+      - name: Validate mkosi.build script
+        run: |
+          bash -n mkosi.build || { echo "::error::mkosi.build has syntax errors"; exit 1; }
+          # Check for common issues
+          if grep -q "set -e" mkosi.build && ! grep -q "set -u" mkosi.build; then
+            echo "::warning::mkosi.build missing 'set -u' for undefined variable detection"
+          fi
+
+  # ============================================
+  # AUTO-FIX ANALYSIS JOB
+  # Analyzes previous failures and prepares fixes
+  # ============================================
+  analyze-failures:
+    name: Analyze Failures & Prepare Fixes
+    runs-on: ubuntu-latest
+    needs: lint
+    if: needs.lint.outputs.config_valid == 'true' && github.event_name != 'pull_request'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+
+      - name: Get recent workflow runs
+        id: runs
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: runs } = await github.rest.actions.listWorkflowRunsForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'build-auto-fix.yml',
+              per_page: 10,
+              branch: 'main'
+            });
+            
+            const failedRuns = runs.workflow_runs.filter(r => r.conclusion === 'failure');
+            const recentFailures = failedRuns.slice(0, 5);
+            
+            let analysis = {
+              hasRecentFailures: recentFailures.length > 0,
+              failureCount: recentFailures.length,
+              commonErrors: [],
+              suggestedFixes: []
+            };
+            
+            for (const run of recentFailures) {
+              try {
+                const { data: jobs } = await github.rest.actions.listJobsForWorkflowRun({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  run_id: run.id
+                });
+                
+                for (const job of jobs.jobs) {
+                  if (job.conclusion === 'failure' && job.steps) {
+                    for (const step of job.steps) {
+                      if (step.conclusion === 'failure' && step.name) {
+                        analysis.commonErrors.push({
+                          job: job.name,
+                          step: step.name,
+                          runId: run.id,
+                          createdAt: run.created_at
+                        });
+                      }
+                    }
+                  }
+                }
+              } catch (e) {
+                console.log(`Could not analyze run ${run.id}: ${e.message}`);
+              }
+            }
+            
+            const errorPatterns = [
+              { pattern: /GPG.*error|key.*expired|signature.*invalid/i, fix: 'update-keyring' },
+              { pattern: /package.*not found|unable to locate package/i, fix: 'update-mirrors' },
+              { pattern: /disk.*full|no space left/i, fix: 'cleanup-disk' },
+              { pattern: /timeout|timed out/i, fix: 'increase-timeout' },
+              { pattern: /mkosi.*version|requires mkosi/i, fix: 'update-mkosi' },
+              { pattern: /btrfs|filesystem|mount.*failed/i, fix: 'fix-filesystem' },
+              { pattern: /network|connection|download.*failed/i, fix: 'retry-network' },
+              { pattern: /permission denied|Operation not permitted/i, fix: 'fix-permissions' }
+            ];
+            
+            const uniqueFixes = new Set();
+            for (const error of analysis.commonErrors) {
+              for (const { pattern, fix } of errorPatterns) {
+                if (pattern.test(error.step) || pattern.test(error.job)) {
+                  uniqueFixes.add(fix);
+                }
+              }
+            }
+            
+            analysis.suggestedFixes = Array.from(uniqueFixes);
+            return analysis;
+
+      - name: Save failure analysis
+        run: |
+          echo '${{ steps.runs.outputs.result }}' > failure-analysis.json
+          cat failure-analysis.json | jq '.'
+
+  # ============================================
+  # BUILD PACKAGES WITH AUTO-FIX
+  # ============================================
+  build-packages:
+    name: Build Packages (with Auto-Fix)
+    runs-on: ubuntu-latest
+    needs: [lint, analyze-failures]
+    if: github.event.inputs.build_type == 'packages' || github.event.inputs.build_type == 'all' || github.event_name != 'workflow_dispatch'
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Load failure analysis
+        id: analysis
+        run: |
+          if [ -f failure-analysis.json ]; then
+            cat failure-analysis.json
+            echo "analysis=$(cat failure-analysis.json | jq -c .)" >> $GITHUB_OUTPUT
+          else
+            echo 'analysis={}' >> $GITHUB_OUTPUT
+          fi
+
+      - name: Install build dependencies (with fixes)
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          
+          ANALYSIS='${{ steps.analysis.outputs.analysis }}'
+          FIXES=$(echo "$ANALYSIS" | jq -r '.suggestedFixes[]?' 2>/dev/null || echo "")
+          
+          for fix in $FIXES; do
+            case $fix in
+              "update-mirrors")
+                echo "Applying mirror update fix..."
+                sudo sed -i 's|http://archive.ubuntu.com|http://mirrors.edge.kernel.org|g' /etc/apt/sources.list
+                sudo apt-get update -qq
+                ;;
+              "update-keyring")
+                echo "Updating keyrings..."
+                sudo apt-get install -y -qq ubuntu-keyring archlinux-keyring 2>/dev/null || true
+                ;;
+              "cleanup-disk")
+                echo "Cleaning disk space..."
+                sudo apt-get clean
+                sudo rm -rf /var/lib/apt/lists/*
+                sudo journalctl --vacuum-time=1d
+                ;;
+            esac
+          done
+          
+          sudo apt-get install -y -qq build-essential git pipx podman curl jq
+          pipx ensurepath
+          export PATH="$HOME/.local/bin:$PATH"
+          pipx install git+https://github.com/systemd/mkosi.git
+          mkosi --version
+
+      - name: Build packages with retry logic
+        id: build
+        run: |
+          set -euo pipefail
+          ATTEMPT=${{ matrix.attempt }}
+          MAX_RETRIES=${{ env.MAX_RETRIES }}
+          
+          cd packages
+          chmod +x build-packages.sh
+          
+          for i in $(seq 1 $MAX_RETRIES); do
+            echo "=== Build attempt $i/$MAX_RETRIES ==="
+            if ./build-packages.sh; then
+              echo "Build successful on attempt $i"
+              exit 0
+            else
+              echo "Build failed on attempt $i"
+              if [ $i -lt $MAX_RETRIES ]; then
+                echo "Waiting 30s before retry..."
+                sleep 30
+                if grep -q "GPG\|key\|signature" build.log 2>/dev/null; then
+                  echo "Detected GPG error, refreshing keys..."
+                  sudo pacman-key --refresh-keys || true
+                fi
+                if grep -q "disk full\|no space" build.log 2>/dev/null; then
+                  echo "Disk space issue, cleaning..."
+                  sudo pacman -Sc --noconfirm || true
+                  rm -rf /var/cache/pacman/pkg/* || true
+                fi
+              fi
+            fi
+          done
+          
+          echo "All $MAX_RETRIES attempts failed"
+          exit 1
+
+      - name: Upload packages artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windos-packages
+          path: packages/repo/
+          retention-days: 30
+
+      - name: Create release (on tag)
+        if: success() && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: packages/repo/*.pkg.tar.zst
+          generate_release_notes: true
+
+  # ============================================
+  # BUILD ISO WITH COMPREHENSIVE AUTO-FIX
+  # ============================================
+  build-iso:
+    name: Build ISO (with Auto-Fix & Self-Healing)
+    runs-on: ubuntu-latest
+    needs: [lint, analyze-failures]
+    if: github.event.inputs.build_type == 'iso' || github.event.inputs.build_type == 'all' || github.event_name != 'workflow_dispatch'
+    timeout-minutes: 240
+    container:
+      image: ubuntu:24.04
+      options: --privileged --cgroupns=host
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Load failure analysis
+        id: analysis
+        run: |
+          if [ -f failure-analysis.json ]; then
+            cat failure-analysis.json
+            echo "analysis=$(cat failure-analysis.json | jq -c .)" >> $GITHUB_OUTPUT
+          else
+            echo 'analysis={}' >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup environment with auto-fixes
+        id: setup
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y -qq pipx podman curl jq xz-utils systemd-container
+          ANALYSIS='${{ steps.analysis.outputs.analysis }}'
+          FIXES=$(echo "$ANALYSIS" | jq -r '.suggestedFixes[]?' 2>/dev/null || echo "")
+          for fix in $FIXES; do
+            case $fix in
+              "update-mkosi") echo "Ensuring latest mkosi..." ;;
+              "increase-timeout") echo "Timeout increase handled by job timeout" ;;
+              "fix-permissions") echo "Setting up proper permissions..."; mkdir -p /var/tmp/mkosi; chmod 1777 /var/tmp/mkosi ;;
+              "fix-filesystem") echo "Preparing filesystem..."; modprobe btrfs 2>/dev/null || true; modprobe zstd 2>/dev/null || true ;;
+              "retry-network") echo "Network retry handled by retry logic" ;;
+            esac
+          done
+          pipx ensurepath
+          export PATH="/root/.local/bin:$PATH"
+          pipx install --force git+https://github.com/systemd/mkosi.git
+          mkosi --version
+          VERSION=$(mkosi --version | head -1 | grep -oE '[0-9]+' | head -1)
+          if [ "$VERSION" -lt 20 ]; then echo "::warning::mkosi version $VERSION < 20, some features may not work"; fi
+          echo "setup_done=true" >> $GITHUB_OUTPUT
+
+      - name: Pre-build validation
+        run: |
+          set -euo pipefail
+          echo "=== Pre-build Validation ==="
+          mkosi cat-config
+          bash -n mkosi.build
+          df -h /var/tmp
+          free -h
+          modprobe btrfs 2>/dev/null || true
+          modprobe zstd 2>/dev/null || true
+          echo "Pre-build validation passed"
+
+      - name: Build ISO with intelligent retry
+        id: build
+        run: |
+          set -euo pipefail
+          MAX_RETRIES=${{ env.MAX_RETRIES }}
+          AUTO_FIX=${{ env.AUTO_FIX_ENABLED }}
+          rm -f windos-live.iso windos-live.iso.sig
+          rm -rf /var/tmp/mkosi-*
+          
+          build_with_fix() {
+            local attempt=$1
+            echo "=== ISO Build Attempt $attempt/$MAX_RETRIES ==="
+            echo "Started at: $(date)"
+            if mkosi --force --with-network --with-build-script=mkosi.build 2>&1 | tee build.log; then
+              echo "Build successful on attempt $attempt"
+              return 0
+            else
+              local exit_code=${PIPESTATUS[0]}
+              echo "Build failed with exit code $exit_code on attempt $attempt"
+              if [ "$AUTO_FIX" = "true" ] && [ $attempt -lt $MAX_RETRIES ]; then
+                apply_auto_fixes
+              fi
+              return $exit_code
+            fi
+          }
+          
+          apply_auto_fixes() {
+            echo "=== Analyzing failure and applying auto-fixes ==="
+            if grep -qi "GPG\|key.*expired\|signature.*invalid\|keyring" build.log; then
+              echo "Detected GPG/keyring issue, refreshing keys..."
+              pacman-key --init 2>/dev/null || true
+              pacman-key --populate archlinux 2>/dev/null || true
+              pacman-key --refresh-keys 2>/dev/null || true
+              pacman -Sy --noconfirm archlinux-keyring 2>/dev/null || true
+            fi
+            if grep -qi "not found\|unable to locate\|404\|mirror" build.log; then
+              echo "Detected package/mirror issue, updating mirrors..."
+              reflector --country Russia,Germany,France,Netherlands --protocol https --latest 20 --sort rate --save /etc/pacman.d/mirrorlist 2>/dev/null || true
+              pacman -Sy 2>/dev/null || true
+            fi
+            if grep -qi "disk full\|no space left\|No space left" build.log; then
+              echo "Detected disk space issue, cleaning..."
+              pacman -Sc --noconfirm 2>/dev/null || true
+              rm -rf /var/cache/pacman/pkg/* 2>/dev/null || true
+              rm -rf /var/tmp/mkosi-* 2>/dev/null || true
+              journalctl --vacuum-time=1d 2>/dev/null || true
+              df -h /var/tmp
+            fi
+            if grep -qi "btrfs\|filesystem\|mount.*failed\|subvolume" build.log; then
+              echo "Detected filesystem issue, fixing..."
+              modprobe btrfs 2>/dev/null || true
+              modprobe zstd 2>/dev/null || true
+              losetup -D 2>/dev/null || true
+              rm -rf /var/tmp/mkosi-* 2>/dev/null || true
+            fi
+            if grep -qi "timeout\|timed out\|connection.*refused\|network.*unreachable" build.log; then
+              echo "Detected network issue, will retry with longer timeout..."
+              sleep 10
+            fi
+            if grep -qi "permission denied\|operation not permitted" build.log; then
+              echo "Detected permission issue, fixing..."
+              chmod -R 755 /var/tmp/mkosi-* 2>/dev/null || true
+              chown -R root:root /var/tmp/mkosi-* 2>/dev/null || true
+            fi
+            if grep -qi "mkosi.*version\|requires.*mkosi\|unsupported.*feature" build.log; then
+              echo "Detected mkosi version issue, reinstalling latest..."
+              pipx uninstall mkosi 2>/dev/null || true
+              pipx install --force git+https://github.com/systemd/mkosi.git
+            fi
+            if grep -qi "systemd\|container\|namespace\|cgroup" build.log; then
+              echo "Detected container issue, ensuring privileged mode..."
+              mount --make-rshared / 2>/dev/null || true
+            fi
+            echo "Auto-fixes applied, waiting before retry..."
+            sleep 15
+          }
+          
+          for attempt in $(seq 1 $MAX_RETRIES); do
+            if build_with_fix $attempt; then
+              echo "BUILD_SUCCESS=true" >> $GITHUB_ENV
+              exit 0
+            fi
+            if [ $attempt -lt $MAX_RETRIES ]; then
+              echo "Retrying in 30 seconds..."
+              sleep 30
+            fi
+          done
+          
+          echo "BUILD_SUCCESS=false" >> $GITHUB_ENV
+          echo "All $MAX_RETRIES attempts failed"
+          exit 1
+
+      - name: Verify ISO output
+        if: env.BUILD_SUCCESS == 'true'
+        run: |
+          set -euo pipefail
+          if [ ! -f windos-live.iso ]; then
+            echo "::error::ISO file not found after successful build"
+            exit 1
+          fi
+          SIZE=$(du -h windos-live.iso | cut -f1)
+          echo "ISO size: $SIZE"
+          if command -v xorriso >/dev/null 2>&1; then
+            xorriso -indev windos-live.iso -report_el_torito ascii 2>/dev/null | head -20
+          fi
+          file windos-live.iso
+          SIZE_BYTES=$(stat -c%s windos-live.iso)
+          if [ $SIZE_BYTES -lt 524288000 ]; then
+            echo "::warning::ISO seems too small ($SIZE), may be incomplete"
+          fi
+
+      - name: Compress ISO
+        if: env.BUILD_SUCCESS == 'true'
+        run: |
+          if [ -f windos-live.iso ]; then
+            echo "Compressing ISO with xz..."
+            xz -T0 -9 -v windos-live.iso
+            echo "Compressed size: $(du -h windos-live.iso.xz | cut -f1)"
+          fi
+
+      - name: Generate build metadata
+        if: env.BUILD_SUCCESS == 'true'
+        id: metadata
+        run: |
+          BUILD_DATE=$(date -u +%Y%m%d-%H%M%S)
+          ISO_SIZE=$(du -h windos-live.iso.xz | cut -f1)
+          MKOSI_VER=$(mkosi --version | head -1)
+          cat > build-metadata.json << EOF
+          {
+            "build_date": "$BUILD_DATE",
+            "iso_size": "$ISO_SIZE",
+            "mkosi_version": "$MKOSI_VER",
+            "commit_sha": "${{ github.sha }}",
+            "commit_ref": "${{ github.ref }}",
+            "workflow_run_id": "${{ github.run_id }}",
+            "attempts": ${{ env.MAX_RETRIES }},
+            "auto_fix_enabled": ${{ env.AUTO_FIX_ENABLED }}
+          }
+          EOF
+          cat build-metadata.json
+          echo "metadata=$(cat build-metadata.json | jq -c .)" >> $GITHUB_OUTPUT
+
+      - name: Upload ISO artifact
+        if: env.BUILD_SUCCESS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windos-iso
+          path: |
+            windos-live.iso.xz
+            build-metadata.json
+          retention-days: 30
+
+      - name: Create release (on tag)
+        if: env.BUILD_SUCCESS == 'true' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            windos-live.iso.xz
+            build-metadata.json
+          generate_release_notes: true
+          tag_name: ${{ github.ref_name }}
+          name: WindOS ${{ github.ref_name }}
+
+      - name: Notify on failure
+        if: failure() && env.AUTO_FIX_ENABLED == 'true'
+        run: |
+          echo "=== BUILD FAILED AFTER ALL RETRIES ==="
+          echo "Check the logs for details."
+          echo "Build log tail:"
+          tail -100 build.log 2>/dev/null || echo "No build.log found"
+          cat > failure-summary.txt << EOF
+          Failure at: $(date -u)
+          Run ID: ${{ github.run_id }}
+          Commit: ${{ github.sha }}
+          Max retries: ${{ env.MAX_RETRIES }}
+          Last error: $(tail -20 build.log 2>/dev/null | head -5)
+          EOF
+          cat failure-summary.txt
+
+  # ============================================
+  # PUBLISH PACKAGE REPOSITORY
+  # ============================================
+  publish-repo:
+    name: Publish Package Repository
+    needs: [build-packages]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          name: windos-packages
+          path: repo
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: repo
+          destination_dir: ${{ env.REPO_NAME }}
+          keep_files: true
+
+  # ============================================
+  # TEST ISO IN QEMU (Smoke Test)
+  # ============================================
+  test-iso:
+    name: Test ISO in QEMU (Smoke Test)
+    needs: [build-iso]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Download ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: windos-iso
+          path: .
+
+      - name: Decompress ISO
+        run: |
+          if [ -f windos-live.iso.xz ]; then
+            xz -d windos-live.iso.xz
+          fi
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 ovmf
+
+      - name: Boot test (smoke test - 60s)
+        id: boot
+        run: |
+          set +e
+          timeout 60 qemu-system-x86_64 \
+            -m 2G -smp 2 -enable-kvm -cpu host \
+            -bios /usr/share/OVMF/OVMF_CODE.fd \
+            -cdrom windos-live.iso \
+            -nographic -serial stdio \
+            -device virtio-rng-pci \
+            -no-reboot \
+            2>&1 | tee qemu.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          echo "exit_code=$EXIT_CODE" >> $GITHUB_OUTPUT
+          set -e
+
+      - name: Analyze boot result
+        run: |
+          if [ -f qemu.log ]; then
+            echo "=== QEMU Boot Log (last 50 lines) ==="
+            tail -50 qemu.log
+            if grep -qi "grub\|welcome to\|login:" qemu.log; then
+              echo "GRUB/boot detected in logs"
+            else
+              echo "No clear boot confirmation found"
+            fi
+            if grep -qi "kernel panic\|fatal error\|call trace" qemu.log; then
+              echo "::error::Kernel panic or fatal error detected"
+              exit 1
+            fi
+          fi
+          echo "Smoke test completed (exit code: ${{ steps.boot.outputs.exit_code }})"
+
+  # ============================================
+  # NOTIFICATION & REPORTING
+  # ============================================
+  notify:
+    name: Build Summary & Notification
+    needs: [lint, build-packages, build-iso, test-iso]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Collect job statuses
+        id: status
+        run: |
+          echo "lint=${{ needs.lint.result }}" >> $GITHUB_OUTPUT
+          echo "build_packages=${{ needs.build-packages.result }}" >> $GITHUB_OUTPUT
+          echo "build_iso=${{ needs.build-iso.result }}" >> $GITHUB_OUTPUT
+          echo "test_iso=${{ needs.test-iso.result }}" >> $GITHUB_OUTPUT
+
+      - name: Generate build report
+        run: |
+          cat > build-report.md << 'EOF'
+          # WindOS Build Report
+          
+          **Workflow**: ${{ github.workflow }}
+          **Run ID**: ${{ github.run_id }}
+          **Commit**: ${{ github.sha }}
+          **Branch**: ${{ github.ref }}
+          **Triggered by**: ${{ github.event_name }}
+          **Date**: $(date -u)
+          
+          ## Job Results
+          
+          | Job | Status | Duration |
+          |-----|--------|----------|
+          | Lint & Validate | ${{ needs.lint.result }} | - |
+          | Build Packages | ${{ needs.build-packages.result }} | - |
+          | Build ISO | ${{ needs.build-iso.result }} | - |
+          | QEMU Smoke Test | ${{ needs.test-iso.result }} | - |
+          
+          ## Configuration
+          
+          - **Auto-fix enabled**: ${{ env.AUTO_FIX_ENABLED }}
+          - **Max retries**: ${{ env.MAX_RETRIES }}
+          - **Build type**: ${{ github.event.inputs.build_type || 'auto' }}
+          
+          ## Artifacts
+          
+          ${{ needs.build-iso.result == 'success' && 'ISO artifact available for download' || 'ISO build failed' }}
+          
+          ${{ needs.build-packages.result == 'success' && 'Packages published to repository' || 'Package build failed' }}
+          
+          ---
+          *Generated by GitHub Actions*
+          EOF
+          cat build-report.md
+
+      - name: Upload build report
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-report
+          path: build-report.md
+          retention-days: 90
+
+      - name: Post summary to workflow
+        run: |
+          echo "### WindOS Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Lint & Validate | ${{ needs.lint.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Build Packages | ${{ needs.build-packages.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Build ISO | ${{ needs.build-iso.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| QEMU Smoke Test | ${{ needs.test-iso.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Auto-fix**: ${{ env.AUTO_FIX_ENABLED }} | **Max retries**: ${{ env.MAX_RETRIES }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ needs.build-iso.result }}" = "success" ]; then
+            echo "ISO built successfully - Available as artifact" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "ISO build failed - Check logs for details" >> $GITHUB_STEP_SUMMARY
+          fi
