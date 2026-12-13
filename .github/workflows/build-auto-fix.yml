@@ -339,6 +339,9 @@ jobs:
       options: --privileged --cgroupns=host
     env:
       DEBIAN_FRONTEND: noninteractive
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout
         uses: actions/checkout@v4
