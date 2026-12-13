@@ -414,8 +414,8 @@ jobs:
             echo "=== ISO Build Attempt $attempt/$MAX_RETRIES ==="
             echo "Started at: $(date)"
             
-            # Step 1: Build image directory (writable)
-            if ! mkosi --force --with-network=yes --output=directory 2>&1 | tee build.log; then
+            # Step 1: Build image directory (writable) - use --output=dir
+            if ! mkosi --force --with-network=yes --output=dir 2>&1 | tee build.log; then
               echo "Step 1 failed: mkosi directory build"
               return 1
             fi
