@@ -406,6 +406,9 @@ jobs:
           rm -f windos-live.iso windos-live.iso.sig
           rm -rf /var/tmp/mkosi-*
           
+          # Ensure mkosi.build is executable
+          chmod +x mkosi.build
+          
           build_with_fix() {
             local attempt=$1
             echo "=== ISO Build Attempt $attempt/$MAX_RETRIES ==="
