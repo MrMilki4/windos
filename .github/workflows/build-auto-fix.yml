@@ -415,7 +415,7 @@ jobs:
             echo "Started at: $(date)"
             
             # Step 1: Build image directory (writable)
-            if ! mkosi --force --with-network=yes --output-mode=directory 2>&1 | tee build.log; then
+            if ! mkosi --force --with-network=yes --output=directory 2>&1 | tee build.log; then
               echo "Step 1 failed: mkosi directory build"
               return 1
             fi
@@ -427,7 +427,7 @@ jobs:
             fi
             
             # Step 3: Create ISO from directory
-            if ! mkosi --force --with-network=yes --output-mode=iso --directory=output 2>&1 | tee -a build.log; then
+            if ! mkosi --force --with-network=yes --output=iso --directory=output 2>&1 | tee -a build.log; then
               echo "Step 3 failed: ISO creation"
               return 1
             fi
