@@ -410,7 +410,7 @@ jobs:
             local attempt=$1
             echo "=== ISO Build Attempt $attempt/$MAX_RETRIES ==="
             echo "Started at: $(date)"
-            if mkosi --force --with-network --with-build-script=mkosi.build 2>&1 | tee build.log; then
+            if mkosi --force --with-network=yes --with-build-script=mkosi.build 2>&1 | tee build.log; then
               echo "Build successful on attempt $attempt"
               return 0
             else
